@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AITranslate.Core.Config;
 using AITranslate.Core.History;
 using AITranslate.Core.Platform;
+using AITranslate.Desktop.Platforms;
 using AITranslate.LLM;
 using AITranslate.UI.Services;
 using AITranslate.UI.ViewModels;
@@ -38,7 +39,8 @@ public sealed class DesktopServiceContainer : IDisposable
         };
 
         LlmGateway = new LlmGateway(_httpClient);
-        AppState = new AppStateService(ConfigStore, Localization, UiDispatcher);
+        SecureStorage = PlatformServiceFactory.CreateSecureStorage(AppDataDirectory);
+        AppState = new AppStateService(ConfigStore, Localization, UiDispatcher, secureStorage: SecureStorage);
         TranslationPipeline = new TranslationPipeline(LlmGateway, () => AppState.Config, HistoryStore);
 
         HotkeyService = new StubPlatformHotkeyService();
@@ -46,7 +48,6 @@ public sealed class DesktopServiceContainer : IDisposable
         ScreenCaptureService = new StubPlatformScreenCaptureService();
         TrayService = new StubPlatformTrayService();
         ClipboardService = new AvaloniaPlatformClipboardService();
-        SecureStorage = new InMemoryPlatformSecureStorage();
         TtsService = new StubPlatformTtsService();
     }
 

@@ -16,6 +16,7 @@
     <ProjectReference Include="..\AITranslate.Core\AITranslate.Core.csproj" />
     <ProjectReference Include="..\AITranslate.LLM\AITranslate.LLM.csproj" />
     <ProjectReference Include="..\AITranslate.UI\AITranslate.UI.csproj" />
+    <ProjectReference Include="..\AITranslate.Desktop\AITranslate.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -81,13 +81,14 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task AddSceneAsync(CancellationToken cancellationToken = default)
     {
+        var nextScenes = Scenes.Select(s => s.ToModel()).ToList();
         var model = new ScenePrompt
         {
             Id = $"custom-{Guid.NewGuid():N}",
             Name = "Custom Scene",
             Description = "Custom translation prompt",
             IsBuiltIn = false,
-            IsDefault = Scenes.Count == 0,
+            IsDefault = nextScenes.Count == 0,
             Messages =
             [
                 new ChatMessageItem(
@@ -97,6 +98,7 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
             ]
         };
 
+        nextScenes.Add(model);
         var item = new SceneItemViewModel(model);
         _uiDispatcher.Post(() =>
         {
@@ -104,13 +106,26 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
             SelectedScene = item;
         });
 
-        await PersistScenesAsync(cancellationToken).ConfigureAwait(false);
+        await PersistScenesAsync(nextScenes, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
     private async Task SaveSceneAsync(CancellationToken cancellationToken = default)
     {
-        await PersistScenesAsync(cancellationToken).ConfigureAwait(false);
+        var nextScenes = Scenes.Select(s => s.ToModel()).ToList();
+        if (nextScenes.Count > 0 && !nextScenes.Any(s => s.IsDefault))
+        {
+            nextScenes[0].IsDefault = true;
+            _uiDispatcher.Post(() =>
+            {
+                if (Scenes.Count > 0 && !Scenes.Any(s => s.IsDefault))
+                {
+                    Scenes[0].IsDefault = true;
+                }
+            });
+        }
+
+        await PersistScenesAsync(nextScenes, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -127,9 +142,22 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
             return;
         }
 
+        var nextScenes = Scenes
+            .Where(s => !ReferenceEquals(s, scene))
+            .Select(s => s.ToModel())
+            .ToList();
+        if (nextScenes.Count > 0 && !nextScenes.Any(s => s.IsDefault))
+        {
+            nextScenes[0].IsDefault = true;
+        }
+
         _uiDispatcher.Post(() =>
         {
-            Scenes.RemoveAt(index);
+            var currentIndex = Scenes.IndexOf(scene);
+            if (currentIndex >= 0)
+            {
+                Scenes.RemoveAt(currentIndex);
+            }
 
             if (scene.IsDefault && Scenes.Count > 0)
             {
@@ -138,13 +166,14 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
 
             if (ReferenceEquals(SelectedScene, scene))
             {
+                var fallbackIndex = currentIndex >= 0 ? currentIndex : index;
                 SelectedScene = Scenes.Count > 0
-                    ? Scenes[Math.Min(index, Scenes.Count - 1)]
+                    ? Scenes[Math.Min(fallbackIndex, Scenes.Count - 1)]
                     : null;
             }
         });
 
-        await PersistScenesAsync(cancellationToken).ConfigureAwait(false);
+        await PersistScenesAsync(nextScenes, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -155,6 +184,13 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
             return;
         }
 
+        var nextScenes = Scenes.Select(s =>
+        {
+            var model = s.ToModel();
+            model.IsDefault = ReferenceEquals(s, scene);
+            return model;
+        }).ToList();
+
         _uiDispatcher.Post(() =>
         {
             foreach (var item in Scenes)
@@ -163,7 +199,7 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
             }
         });
 
-        await PersistScenesAsync(cancellationToken).ConfigureAwait(false);
+        await PersistScenesAsync(nextScenes, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -171,6 +207,12 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
     {
         var defaults = AppStateService.CreateDefaultScenes();
         var customScenes = Scenes.Where(s => !s.IsBuiltIn).Select(s => s.ToModel()).ToList();
+        foreach (var custom in customScenes)
+        {
+            custom.IsDefault = false;
+        }
+
+        var nextScenes = defaults.Concat(customScenes).ToList();
 
         _uiDispatcher.Post(() =>
         {
@@ -182,14 +224,13 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
 
             foreach (var custom in customScenes)
             {
-                custom.IsDefault = false;
                 Scenes.Add(new SceneItemViewModel(custom));
             }
 
             SelectedScene = Scenes.FirstOrDefault();
         });
 
-        await PersistScenesAsync(cancellationToken).ConfigureAwait(false);
+        await PersistScenesAsync(nextScenes, cancellationToken).ConfigureAwait(false);
     }
 
     private void LoadFromConfig()
@@ -212,14 +253,14 @@ public sealed partial class ScenesSettingsViewModel : ObservableObject
         SelectedScene = Scenes.FirstOrDefault();
     }
 
-    private async Task PersistScenesAsync(CancellationToken cancellationToken)
+    private async Task PersistScenesAsync(List<ScenePrompt> scenes, CancellationToken cancellationToken)
     {
-        if (Scenes.Count > 0 && !Scenes.Any(s => s.IsDefault))
+        if (scenes.Count > 0 && !scenes.Any(s => s.IsDefault))
         {
-            Scenes[0].IsDefault = true;
+            scenes[0].IsDefault = true;
         }
 
-        _appState.Config.Scenes = Scenes.Select(s => s.ToModel()).ToList();
+        _appState.Config.Scenes = scenes;
         await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
     }
 }
@@ -281,6 +322,9 @@ public sealed partial class GlossarySettingsViewModel : ObservableObject
             IsEnabled = true
         };
 
+        var nextEntries = Entries.Select(CloneEntry).ToList();
+        nextEntries.Add(CloneEntry(entry));
+
         _uiDispatcher.Post(() =>
         {
             Entries.Add(entry);
@@ -290,53 +334,53 @@ public sealed partial class GlossarySettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(HasEntries));
         });
 
-        await PersistGlossaryAsync(cancellationToken).ConfigureAwait(false);
+        await PersistGlossaryAsync(nextEntries, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
     private async Task DeleteEntryAsync(GlossaryEntry? entry, CancellationToken cancellationToken = default)
     {
-        if (entry is null)
+        if (entry is null || !Entries.Contains(entry))
         {
             return;
         }
 
-        var removed = false;
+        var nextEntries = Entries
+            .Where(e => !ReferenceEquals(e, entry))
+            .Select(CloneEntry)
+            .ToList();
+
         _uiDispatcher.Post(() =>
         {
-            removed = Entries.Remove(entry);
-            if (removed)
+            if (Entries.Remove(entry))
             {
                 OnPropertyChanged(nameof(HasEntries));
             }
         });
 
-        if (removed)
-        {
-            await PersistGlossaryAsync(cancellationToken).ConfigureAwait(false);
-        }
+        await PersistGlossaryAsync(nextEntries, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
     private async Task SaveEntriesAsync(CancellationToken cancellationToken = default)
     {
-        await PersistGlossaryAsync(cancellationToken).ConfigureAwait(false);
+        var nextEntries = Entries.Select(CloneEntry).ToList();
+        await PersistGlossaryAsync(nextEntries, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task PersistGlossaryAsync(CancellationToken cancellationToken)
+    private async Task PersistGlossaryAsync(List<GlossaryEntry> entries, CancellationToken cancellationToken)
     {
-        _appState.Config.Glossary = Entries
-            .Select(e => new GlossaryEntry
-            {
-                SourceTerm = e.SourceTerm,
-                TargetTerm = e.TargetTerm,
-                SourceLanguage = e.SourceLanguage,
-                TargetLanguage = e.TargetLanguage,
-                Note = e.Note,
-                IsEnabled = e.IsEnabled
-            })
-            .ToList();
-
+        _appState.Config.Glossary = entries;
         await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private static GlossaryEntry CloneEntry(GlossaryEntry entry) => new()
+    {
+        SourceTerm = entry.SourceTerm,
+        TargetTerm = entry.TargetTerm,
+        SourceLanguage = entry.SourceLanguage,
+        TargetLanguage = entry.TargetLanguage,
+        Note = entry.Note,
+        IsEnabled = entry.IsEnabled
+    };
 }

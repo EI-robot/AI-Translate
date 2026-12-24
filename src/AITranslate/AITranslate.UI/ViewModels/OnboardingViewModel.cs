@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AITranslate.UI.ViewModels;
 
-public sealed partial class OnboardingViewModel : ObservableObject
+public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
 {
     private static readonly string[] FeaturedPresetIds =
     [
@@ -24,6 +24,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     private readonly LocalizationService _localization;
     private readonly IUiDispatcher _uiDispatcher;
     private int _testRequestVersion;
+    private CancellationTokenSource? _testCts;
 
     public OnboardingViewModel(
         AppStateService appState,
@@ -96,6 +97,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     partial void OnSelectedPresetChanged(ProviderPreset value)
     {
         Interlocked.Increment(ref _testRequestVersion);
+        CancelInFlightTest();
         IsTesting = false;
         ApplyPresetDefaults(value);
         ClearTestStatus();
@@ -110,13 +112,12 @@ public sealed partial class OnboardingViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task TestConnectionAsync(CancellationToken cancellationToken = default)
     {
-        if (IsTesting)
-        {
-            return;
-        }
+        CancelInFlightTest();
+        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _testCts = linkedCts;
 
         var targetPreset = SelectedPreset;
         var requestVersion = Interlocked.Increment(ref _testRequestVersion);
@@ -137,7 +138,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
         try
         {
-            var result = await _llmGateway.TestConnectionAsync(candidate, cancellationToken).ConfigureAwait(false);
+            var result = await _llmGateway.TestConnectionAsync(candidate, linkedCts.Token).ConfigureAwait(false);
 
             _uiDispatcher.Post(() =>
             {
@@ -176,7 +177,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
                 }
             });
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
         {
             _uiDispatcher.Post(() =>
             {
@@ -195,6 +196,9 @@ public sealed partial class OnboardingViewModel : ObservableObject
                     IsTesting = false;
                 }
             });
+
+            Interlocked.CompareExchange(ref _testCts, null, linkedCts);
+            linkedCts.Dispose();
         }
     }
 
@@ -294,5 +298,28 @@ public sealed partial class OnboardingViewModel : ObservableObject
         TestSucceeded = null;
         LastLatencyMs = null;
         TestStatusMessage = string.Empty;
+    }
+
+    private void CancelInFlightTest()
+    {
+        var previous = Interlocked.Exchange(ref _testCts, null);
+        if (previous is null)
+        {
+            return;
+        }
+
+        try
+        {
+            previous.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed by completing task.
+        }
+    }
+
+    public void Dispose()
+    {
+        CancelInFlightTest();
     }
 }

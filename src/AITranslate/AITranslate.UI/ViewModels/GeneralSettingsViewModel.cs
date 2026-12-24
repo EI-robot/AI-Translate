@@ -18,7 +18,6 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
     private readonly AppStateService _appState;
     private readonly LocalizationService _localization;
     private readonly IUiDispatcher _uiDispatcher;
-    private readonly SemaphoreSlim _saveLock = new(1, 1);
     private bool _isInitializing;
     private bool _disposed;
 
@@ -327,23 +326,15 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
     [RelayCommand]
     private async Task SaveAsync(CancellationToken cancellationToken = default)
     {
-        await _saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var config = _appState.Config;
-            config.UiLanguage = LocalizationService.NormalizeLanguageCode(UiLanguage);
-            config.ThemeMode = JsonConfigStore.NormalizeThemeMode(ThemeMode);
-            config.PrimaryLanguage = NormalizeNonAutoLanguage(PrimaryLanguage, LanguageCode.ChineseSimplified);
-            config.SecondaryLanguage = NormalizeNonAutoLanguage(SecondaryLanguage, LanguageCode.English);
-            config.TtsMode = TtsMode;
-            config.TtsProviderId = string.IsNullOrWhiteSpace(TtsProviderId) ? null : TtsProviderId.Trim();
+        var config = _appState.Config;
+        config.UiLanguage = LocalizationService.NormalizeLanguageCode(UiLanguage);
+        config.ThemeMode = JsonConfigStore.NormalizeThemeMode(ThemeMode);
+        config.PrimaryLanguage = NormalizeNonAutoLanguage(PrimaryLanguage, LanguageCode.ChineseSimplified);
+        config.SecondaryLanguage = NormalizeNonAutoLanguage(SecondaryLanguage, LanguageCode.English);
+        config.TtsMode = TtsMode;
+        config.TtsProviderId = string.IsNullOrWhiteSpace(TtsProviderId) ? null : TtsProviderId.Trim();
 
-            await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _saveLock.Release();
-        }
+        await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private void OnAppConfigChanged(object? sender, AppConfig config)
@@ -405,6 +396,5 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
 
         _disposed = true;
         _appState.ConfigChanged -= OnAppConfigChanged;
-        _saveLock.Dispose();
     }
 }
