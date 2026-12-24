@@ -152,7 +152,7 @@ public static class BuiltInProviderRegistry
                 BaseUrl = preset.DefaultBaseUrl,
                 Model = preset.DefaultModel,
                 AvailableModels = [.. preset.RecommendedModels],
-                IsEnabled = true,
+                IsEnabled = false,
                 SortOrder = i,
                 SupportsVision = preset.SupportsVision
             });

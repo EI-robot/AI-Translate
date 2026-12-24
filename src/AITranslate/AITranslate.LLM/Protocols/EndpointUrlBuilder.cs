@@ -2,6 +2,14 @@ namespace AITranslate.LLM.Protocols;
 
 public static class EndpointUrlBuilder
 {
+    private static readonly string[] GenerationPathSuffixes =
+    [
+        "/chat/completions",
+        "/responses",
+        "/messages",
+        "/api/chat"
+    ];
+
     public static string Build(string baseUrl, string defaultPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseUrl);
@@ -46,6 +54,42 @@ public static class EndpointUrlBuilder
         }
 
         return cleanBase + normalizedPath;
+    }
+
+    public static string BuildSibling(string baseUrl, string defaultPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(baseUrl);
+
+        var derivedBase = DeriveSiblingBase(baseUrl);
+        return Build(derivedBase, defaultPath);
+    }
+
+    private static string DeriveSiblingBase(string baseUrl)
+    {
+        var candidate = baseUrl.Trim();
+        if (candidate.EndsWith('#'))
+        {
+            candidate = candidate[..^1].Trim();
+        }
+
+        var queryIndex = candidate.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            candidate = candidate[..queryIndex];
+        }
+
+        candidate = candidate.TrimEnd('/');
+
+        foreach (var suffix in GenerationPathSuffixes)
+        {
+            if (candidate.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                candidate = candidate[..^suffix.Length].TrimEnd('/');
+                break;
+            }
+        }
+
+        return candidate;
     }
 
     private static bool TryStripLeadingV1(string normalizedPath, out string remainder)

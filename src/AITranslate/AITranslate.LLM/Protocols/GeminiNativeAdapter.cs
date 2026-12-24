@@ -59,12 +59,13 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var url = BuildGeminiUrl(provider.BaseUrl, "/models");
+        var url = BuildGeminiUrl(provider.BaseUrl, "/models", allowRawOverride: false);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         ApplyApiKeyHeader(request, provider.ApiKey);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Gemini", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -78,7 +79,7 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in modelsElement.EnumerateArray())
         {
-            var rawName = TryGetString(item, "name");
+            var rawName = AdapterProtocolHelpers.TryGetString(item, "name");
             if (string.IsNullOrWhiteSpace(rawName))
             {
                 continue;
@@ -107,7 +108,7 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
 
         var normalizedModel = StripModelsPrefix(provider.Model.Trim());
         var escapedModel = Uri.EscapeDataString(normalizedModel);
-        var url = BuildGeminiUrl(provider.BaseUrl, $"/models/{escapedModel}:streamGenerateContent?alt=sse");
+        var url = BuildGeminiUrl(provider.BaseUrl, $"/models/{escapedModel}:streamGenerateContent?alt=sse", allowRawOverride: true);
 
         var payload = BuildGenerateContentPayload(provider, messages, imageBytes, mimeType);
         using var request = CreateJsonPostRequest(url, provider.ApiKey, payload);
@@ -115,7 +116,8 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Gemini", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -129,7 +131,7 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
                 break;
             }
 
-            if (!TryExtractSseData(line, out var data))
+            if (!AdapterProtocolHelpers.TryExtractSseData(line, out var data))
             {
                 continue;
             }
@@ -142,7 +144,20 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
             using var doc = JsonDocument.Parse(data);
             var root = doc.RootElement;
 
+            if (AdapterProtocolHelpers.TryExtractErrorMessage(root, out var streamError))
+            {
+                var safeError = AdapterProtocolHelpers.RedactSecret(streamError, provider.ApiKey);
+                throw new InvalidOperationException($"Gemini streaming error: {safeError}");
+            }
+
             var (contentDelta, reasoningDelta) = ExtractCandidateDeltas(root);
+            if (contentDelta is null && reasoningDelta is null &&
+                TryGetPromptBlockReason(root, out var blockReason))
+            {
+                var safeReason = AdapterProtocolHelpers.RedactSecret(blockReason, provider.ApiKey);
+                throw new InvalidOperationException($"Gemini request blocked: {safeReason}");
+            }
+
             var usage = TryParseUsage(root);
 
             if (contentDelta is not null || reasoningDelta is not null || usage is not null)
@@ -258,7 +273,7 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
             };
         }
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
         return payload;
     }
 
@@ -276,14 +291,34 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
         string.Equals(role, "assistant", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(role, "model", StringComparison.OrdinalIgnoreCase);
 
-    private static string BuildGeminiUrl(string baseUrl, string pathAfterVersion)
+    private static string BuildGeminiUrl(string baseUrl, string pathAfterVersion, bool allowRawOverride)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseUrl);
 
         var trimmedBase = baseUrl.Trim();
-        if (trimmedBase.EndsWith('#'))
+        if (allowRawOverride && trimmedBase.EndsWith('#'))
         {
             return trimmedBase[..^1];
+        }
+
+        if (trimmedBase.EndsWith('#'))
+        {
+            trimmedBase = trimmedBase[..^1].Trim();
+        }
+
+        if (!allowRawOverride)
+        {
+            var queryIndex = trimmedBase.IndexOf('?');
+            if (queryIndex >= 0)
+            {
+                trimmedBase = trimmedBase[..queryIndex];
+            }
+
+            var modelsSegmentIndex = trimmedBase.IndexOf("/models/", StringComparison.OrdinalIgnoreCase);
+            if (modelsSegmentIndex >= 0)
+            {
+                trimmedBase = trimmedBase[..modelsSegmentIndex];
+            }
         }
 
         var cleanBase = trimmedBase.TrimEnd('/');
@@ -294,6 +329,26 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
         }
 
         return cleanBase + "/v1beta" + pathAfterVersion;
+    }
+
+    private static bool TryGetPromptBlockReason(JsonElement root, out string reason)
+    {
+        if (root.TryGetProperty("promptFeedback", out var promptFeedback) &&
+            promptFeedback.ValueKind == JsonValueKind.Object)
+        {
+            var blockReason = AdapterProtocolHelpers.TryGetString(promptFeedback, "blockReason");
+            if (!string.IsNullOrWhiteSpace(blockReason))
+            {
+                var detail = AdapterProtocolHelpers.TryGetString(promptFeedback, "blockReasonMessage");
+                reason = string.IsNullOrWhiteSpace(detail)
+                    ? blockReason
+                    : $"{blockReason} ({detail})";
+                return true;
+            }
+        }
+
+        reason = string.Empty;
+        return false;
     }
 
     private static string StripModelsPrefix(string modelName) =>
@@ -329,7 +384,7 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
                 continue;
             }
 
-            var text = TryGetString(part, "text");
+            var text = AdapterProtocolHelpers.TryGetString(part, "text");
             if (string.IsNullOrEmpty(text))
             {
                 continue;
@@ -363,9 +418,9 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
             return null;
         }
 
-        var promptTokens = TryGetInt32(usage, "promptTokenCount");
-        var candidatesTokens = TryGetInt32(usage, "candidatesTokenCount");
-        var totalTokens = TryGetInt32(usage, "totalTokenCount");
+        var promptTokens = AdapterProtocolHelpers.TryGetInt32(usage, "promptTokenCount");
+        var candidatesTokens = AdapterProtocolHelpers.TryGetInt32(usage, "candidatesTokenCount");
+        var totalTokens = AdapterProtocolHelpers.TryGetInt32(usage, "totalTokenCount");
 
         if (promptTokens is null && candidatesTokens is null && totalTokens is null)
         {
@@ -394,78 +449,5 @@ public sealed class GeminiNativeAdapter : ILlmProtocolAdapter
         {
             request.Headers.TryAddWithoutValidation(ApiKeyHeader, apiKey.Trim());
         }
-    }
-
-    private static void MergeExtraBody(JsonObject target, string? extraBodyJson)
-    {
-        if (string.IsNullOrWhiteSpace(extraBodyJson))
-        {
-            return;
-        }
-
-        var parsed = JsonNode.Parse(extraBodyJson);
-        if (parsed is not JsonObject extraObj)
-        {
-            throw new ArgumentException("ExtraBodyJson must be a valid JSON object.", nameof(extraBodyJson));
-        }
-
-        MergeJsonObjects(target, extraObj);
-    }
-
-    private static void MergeJsonObjects(JsonObject target, JsonObject source)
-    {
-        foreach (var kvp in source)
-        {
-            if (kvp.Value is JsonObject sourceChild && target[kvp.Key] is JsonObject targetChild)
-            {
-                MergeJsonObjects(targetChild, sourceChild);
-            }
-            else
-            {
-                target[kvp.Key] = kvp.Value?.DeepClone();
-            }
-        }
-    }
-
-    private static bool TryExtractSseData(string line, out string data)
-    {
-        if (!line.StartsWith("data:", StringComparison.Ordinal))
-        {
-            data = string.Empty;
-            return false;
-        }
-
-        data = line["data:".Length..].Trim();
-        return data.Length > 0;
-    }
-
-    private static string? TryGetString(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
-
-    private static int? TryGetInt32(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var prop) &&
-        prop.ValueKind == JsonValueKind.Number &&
-        prop.TryGetInt32(out var value)
-            ? value
-            : null;
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        string url,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var snippet = errorBody.Length > 500 ? errorBody[..500] : errorBody;
-        throw new HttpRequestException(
-            $"Gemini request to '{url}' failed with HTTP {(int)response.StatusCode} ({response.StatusCode}): {snippet}",
-            inner: null,
-            statusCode: response.StatusCode);
     }
 }

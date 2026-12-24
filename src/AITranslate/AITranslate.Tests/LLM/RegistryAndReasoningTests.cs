@@ -84,6 +84,7 @@ public sealed class RegistryAndReasoningTests
             Assert.Equal(preset.DefaultModel, config.Model);
             Assert.Equal(preset.RecommendedModels, config.AvailableModels);
             Assert.Equal(preset.SupportsVision, config.SupportsVision);
+            Assert.False(config.IsEnabled);
             Assert.Equal(i, config.SortOrder);
         }
     }

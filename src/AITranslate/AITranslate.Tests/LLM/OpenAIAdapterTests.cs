@@ -391,6 +391,189 @@ public sealed class OpenAIAdapterTests
         Assert.Equal("nova", doc.RootElement.GetProperty("voice").GetString());
     }
 
+    [Theory]
+    [InlineData("https://proxy.example/v1/chat/completions#", "https://proxy.example/v1/models")]
+    [InlineData("https://proxy.example/v1/responses#", "https://proxy.example/v1/models")]
+    [InlineData("https://proxy.example/api/v3/chat/completions#", "https://proxy.example/api/v3/models")]
+    public async Task ListModelsAsync_DerivesSiblingModelsUrl_WhenBaseUrlUsesHashRawOverride(
+        string baseUrl,
+        string expectedUrl)
+    {
+        string? capturedUrl = null;
+        var handler = new FakeHttpMessageHandler((req, _) =>
+        {
+            capturedUrl = req.RequestUri?.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"data":[{"id":"gpt-4o-mini"}]}""", Encoding.UTF8, "application/json")
+            });
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new OpenAICompatibleAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            BaseUrl = baseUrl,
+            ApiKey = "sk-hash"
+        };
+
+        var models = await adapter.ListModelsAsync(provider);
+
+        Assert.Equal(expectedUrl, capturedUrl);
+        Assert.Equal(["gpt-4o-mini"], models);
+    }
+
+    [Fact]
+    public async Task SynthesizeAsync_DerivesSiblingAudioSpeechUrl_WhenBaseUrlUsesHashRawOverride()
+    {
+        string? capturedUrl = null;
+        byte[] expectedAudio = [0x01, 0x02, 0x03];
+
+        var handler = new FakeHttpMessageHandler((req, _) =>
+        {
+            capturedUrl = req.RequestUri?.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(expectedAudio)
+            });
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new OpenAICompatibleAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            BaseUrl = "https://proxy.example/v1/chat/completions#",
+            ApiKey = "sk-tts",
+            Model = "gpt-4o-mini-tts"
+        };
+
+        var audio = await adapter.SynthesizeAsync(provider, "Hello");
+
+        Assert.Equal("https://proxy.example/v1/audio/speech", capturedUrl);
+        Assert.Equal(expectedAudio, audio);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task EnsureSuccessAsync_RedactsQueryStringAndApiKey_OnHttpErrors(HttpStatusCode statusCode)
+    {
+        const string secretKey = "sk-super-secret-value-98765";
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(statusCode)
+            {
+                Content = new StringContent(
+                    $$$"""{"error":{"message":"Rejected credential {{{secretKey}}} on upstream"}}""",
+                    Encoding.UTF8,
+                    "application/json")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new OpenAICompatibleAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.OpenAICompatible,
+            BaseUrl = $"https://proxy.example/v1/chat/completions?key={secretKey}&api-version=2024#",
+            ApiKey = secretKey,
+            Model = "gpt-4o-mini"
+        };
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Hi")]))
+            {
+            }
+        });
+
+        Assert.Equal(statusCode, ex.StatusCode);
+        Assert.DoesNotContain(secretKey, ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("api-version=2024", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("?[REDACTED]", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("[REDACTED]", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StreamChatAsync_ChatCompletions_ThrowsInvalidOperationExceptionOnMidStreamError_WithRedaction()
+    {
+        const string secretKey = "sk-midstream-secret-42";
+        var ssePayload = string.Join("\n",
+        [
+            """data: {"choices":[{"delta":{"content":"Partial "}}]}""",
+            "",
+            $$$"""data: {"error":{"message":"Quota exceeded for key {{{secretKey}}}","type":"insufficient_quota"}}""",
+            ""
+        ]);
+
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ssePayload, Encoding.UTF8, "text/event-stream")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new OpenAICompatibleAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.OpenAICompatible,
+            BaseUrl = "https://api.openai.com/v1",
+            ApiKey = secretKey,
+            Model = "gpt-4o-mini"
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Hi")]))
+            {
+            }
+        });
+
+        Assert.Contains("Quota exceeded", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(secretKey, ex.Message, StringComparison.Ordinal);
+        Assert.Contains("[REDACTED]", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StreamChatAsync_Responses_ThrowsInvalidOperationExceptionOnResponseFailedEvent_WithRedaction()
+    {
+        const string secretKey = "sk-resp-secret-77";
+        var ssePayload = string.Join("\n",
+        [
+            "event: response.output_text.delta",
+            """data: {"type":"response.output_text.delta","delta":"Partial"}""",
+            "",
+            "event: response.failed",
+            $$$$"""data: {"type":"response.failed","response":{"status":"failed","error":{"code":"server_error","message":"Upstream error with {{{{secretKey}}}}"}}}""",
+            ""
+        ]);
+
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ssePayload, Encoding.UTF8, "text/event-stream")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new OpenAICompatibleAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.OpenAIResponses,
+            BaseUrl = "https://api.openai.com",
+            ApiKey = secretKey,
+            Model = "gpt-4.1-mini"
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Hi")]))
+            {
+            }
+        });
+
+        Assert.Contains("Upstream error", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(secretKey, ex.Message, StringComparison.Ordinal);
+        Assert.Contains("[REDACTED]", ex.Message, StringComparison.Ordinal);
+    }
+
     private sealed class FakeHttpMessageHandler(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder) : HttpMessageHandler
     {

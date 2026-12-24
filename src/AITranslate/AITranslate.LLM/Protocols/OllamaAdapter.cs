@@ -30,12 +30,13 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var url = EndpointUrlBuilder.Build(provider.BaseUrl, TagsPath);
+        var url = EndpointUrlBuilder.BuildSibling(provider.BaseUrl, TagsPath);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         ApplyAuthorization(request, provider.ApiKey);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Ollama", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -49,7 +50,8 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in modelsElement.EnumerateArray())
         {
-            var name = TryGetString(item, "name") ?? TryGetString(item, "model");
+            var name = AdapterProtocolHelpers.TryGetString(item, "name")
+                ?? AdapterProtocolHelpers.TryGetString(item, "model");
             if (!string.IsNullOrWhiteSpace(name))
             {
                 names.Add(name);
@@ -116,7 +118,7 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
             };
         }
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -128,7 +130,8 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Ollama", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -152,10 +155,12 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
             using var doc = JsonDocument.Parse(line);
             var root = doc.RootElement;
 
-            var error = TryGetString(root, "error");
+            var error = AdapterProtocolHelpers.TryGetString(root, "error");
             if (!string.IsNullOrWhiteSpace(error))
             {
-                throw new HttpRequestException($"Ollama error from '{url}': {error}");
+                var safeUrl = AdapterProtocolHelpers.RedactUrl(url, provider.ApiKey);
+                var safeError = AdapterProtocolHelpers.RedactSecret(error, provider.ApiKey);
+                throw new HttpRequestException($"Ollama error from '{safeUrl}': {safeError}");
             }
 
             string? explicitReasoning = null;
@@ -164,12 +169,12 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
             if (root.TryGetProperty("message", out var messageElement) &&
                 messageElement.ValueKind == JsonValueKind.Object)
             {
-                explicitReasoning = TryGetString(messageElement, "thinking");
-                rawContent = TryGetString(messageElement, "content");
+                explicitReasoning = AdapterProtocolHelpers.TryGetString(messageElement, "thinking");
+                rawContent = AdapterProtocolHelpers.TryGetString(messageElement, "content");
             }
 
             var (splitContent, splitReasoning) = splitter.Feed(rawContent);
-            var combinedReasoning = CombineNonEmpty(explicitReasoning, splitReasoning);
+            var combinedReasoning = AdapterProtocolHelpers.CombineNonEmpty(explicitReasoning, splitReasoning);
             var contentDelta = string.IsNullOrEmpty(splitContent) ? null : splitContent;
             var usage = TryParseUsage(root);
 
@@ -252,41 +257,10 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
         }
     }
 
-    private static void MergeExtraBody(JsonObject target, string? extraBodyJson)
-    {
-        if (string.IsNullOrWhiteSpace(extraBodyJson))
-        {
-            return;
-        }
-
-        var parsed = JsonNode.Parse(extraBodyJson);
-        if (parsed is not JsonObject extraObj)
-        {
-            throw new ArgumentException("ExtraBodyJson must be a valid JSON object.", nameof(extraBodyJson));
-        }
-
-        MergeJsonObjects(target, extraObj);
-    }
-
-    private static void MergeJsonObjects(JsonObject target, JsonObject source)
-    {
-        foreach (var kvp in source)
-        {
-            if (kvp.Value is JsonObject sourceChild && target[kvp.Key] is JsonObject targetChild)
-            {
-                MergeJsonObjects(targetChild, sourceChild);
-            }
-            else
-            {
-                target[kvp.Key] = kvp.Value?.DeepClone();
-            }
-        }
-    }
-
     private static LlmUsage? TryParseUsage(JsonElement root)
     {
-        var promptTokens = TryGetInt32(root, "prompt_eval_count");
-        var evalTokens = TryGetInt32(root, "eval_count");
+        var promptTokens = AdapterProtocolHelpers.TryGetInt32(root, "prompt_eval_count");
+        var evalTokens = AdapterProtocolHelpers.TryGetInt32(root, "eval_count");
 
         if (promptTokens is null && evalTokens is null)
         {
@@ -296,57 +270,5 @@ public sealed class OllamaAdapter : ILlmProtocolAdapter
         var input = promptTokens ?? 0;
         var output = evalTokens ?? 0;
         return new LlmUsage(input, output, input + output);
-    }
-
-    private static string? TryGetString(JsonElement element, string propertyName)
-    {
-        return element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
-    }
-
-    private static int? TryGetInt32(JsonElement element, string propertyName)
-    {
-        return element.TryGetProperty(propertyName, out var prop) &&
-               prop.ValueKind == JsonValueKind.Number &&
-               prop.TryGetInt32(out var value)
-            ? value
-            : null;
-    }
-
-    private static string? CombineNonEmpty(string? first, string? second)
-    {
-        var hasFirst = !string.IsNullOrEmpty(first);
-        var hasSecond = !string.IsNullOrEmpty(second);
-
-        if (hasFirst && hasSecond)
-        {
-            return first + second;
-        }
-
-        if (hasFirst)
-        {
-            return first;
-        }
-
-        return hasSecond ? second : null;
-    }
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        string url,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var snippet = errorBody.Length > 500 ? errorBody[..500] : errorBody;
-        throw new HttpRequestException(
-            $"Ollama request to '{url}' failed with HTTP {(int)response.StatusCode} ({response.StatusCode}): {snippet}",
-            inner: null,
-            statusCode: response.StatusCode);
     }
 }

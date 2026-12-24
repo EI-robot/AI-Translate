@@ -151,7 +151,7 @@ public static class LanguageDetector
 
     private static bool IsKana(int cp) =>
         (cp is >= 0x3040 and <= 0x309F) || // Hiragana
-        (cp is >= 0x30A0 and <= 0x30FF) || // Katakana
+        (cp is >= 0x30A1 and <= 0x30FF and not 0x30FB and not 0x30FC) || // Katakana (exclude U+30A0, U+30FB, U+30FC punctuation)
         (cp is >= 0x31F0 and <= 0x31FF) || // Katakana Phonetic Extensions
         (cp is >= 0xFF66 and <= 0xFF9F);   // Halfwidth Katakana
 

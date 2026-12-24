@@ -3,6 +3,7 @@ using AITranslate.Core.Language;
 using AITranslate.Core.Models;
 using AITranslate.Core.Platform;
 using AITranslate.Core.Prompts;
+using AITranslate.LLM.Registry;
 
 namespace AITranslate.Tests.Core;
 
@@ -139,6 +140,36 @@ public sealed class ConfigAndLanguageTests : IDisposable
         Assert.Equal("zh-CN", loaded.UiLanguage);
         Assert.Equal("zh-CN", loaded.PrimaryLanguage);
         Assert.Equal("en", loaded.SecondaryLanguage);
+        Assert.True(File.Exists($"{configPath}.corrupt.bak"));
+    }
+
+    [Fact]
+    public async Task JsonConfigStore_CorruptJson_CreatesBackupAndRecoversAllElevenDisabledBuiltInPresets()
+    {
+        var configPath = Path.Combine(_tempRoot, "corrupt-integration", "config.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+        const string corruptContent = """{"UiLanguage": "en", "Providers": [BROKEN_JSON""";
+        await File.WriteAllTextAsync(configPath, corruptContent);
+
+        var store = new JsonConfigStore(configPath, () =>
+        {
+            var config = AppConfig.CreateDefault();
+            config.Providers = BuiltInProviderRegistry.CreateDefaultConfigs();
+            return config;
+        });
+
+        var recovered = await store.LoadAsync();
+
+        var backupPath = $"{configPath}.corrupt.bak";
+        Assert.True(File.Exists(backupPath));
+        Assert.Equal(corruptContent, await File.ReadAllTextAsync(backupPath));
+
+        Assert.Equal(11, recovered.Providers.Count);
+        Assert.All(recovered.Providers, p => Assert.False(p.IsEnabled));
+        Assert.Contains(recovered.Providers, p => p.Id == "deepseek");
+        Assert.Contains(recovered.Providers, p => p.Id == "gemini");
+        Assert.Contains(recovered.Providers, p => p.Id == "claude");
+        Assert.Contains(recovered.Providers, p => p.Id == "ollama");
     }
 
     [Fact]
@@ -192,6 +223,29 @@ public sealed class ConfigAndLanguageTests : IDisposable
 
         Assert.Equal("zh-CN", detectedSource);
         Assert.Equal("en", effectiveTarget);
+    }
+
+    [Theory]
+    [InlineData("阿尔伯特・爱因斯坦")]
+    [InlineData("中文゠测试")]
+    [InlineData("模型控制ー测试")]
+    public void LanguageDetector_ResolveTargetLanguage_IgnoresKatakanaPunctuationInChineseText(string chineseWithPunctuation)
+    {
+        var (detectedSource, effectiveTarget) = LanguageDetector.ResolveTargetLanguage(
+            chineseWithPunctuation,
+            LanguageCode.Auto,
+            LanguageCode.Auto,
+            LanguageCode.ChineseSimplified,
+            LanguageCode.English);
+
+        Assert.Equal("zh-CN", detectedSource);
+        Assert.Equal("en", effectiveTarget);
+    }
+
+    [Fact]
+    public void LanguageDetector_Detect_StillDetectsGenuineJapaneseKatakana()
+    {
+        Assert.Equal("ja", LanguageDetector.Detect("コンピューター"));
     }
 
     [Theory]

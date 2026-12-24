@@ -493,6 +493,137 @@ public sealed class GeminiAndClaudeAdapterTests
         Assert.Equal("What is in this photo?", textBlock.GetProperty("text").GetString());
     }
 
+    [Fact]
+    public async Task Gemini_ListModelsAsync_DerivesSiblingModelsUrl_WhenBaseUrlUsesHashRawOverride()
+    {
+        string? capturedUrl = null;
+        var handler = new FakeHttpMessageHandler((req, _) =>
+        {
+            capturedUrl = req.RequestUri?.ToString();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"models":[{"name":"models/gemini-2.5-flash"}]}""", Encoding.UTF8, "application/json")
+            });
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new GeminiNativeAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.GeminiNative,
+            BaseUrl = "https://proxy.example/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse#",
+            ApiKey = "gemini-key"
+        };
+
+        var models = await adapter.ListModelsAsync(provider);
+
+        Assert.Equal("https://proxy.example/v1beta/models", capturedUrl);
+        Assert.Equal(["gemini-2.5-flash"], models);
+    }
+
+    [Fact]
+    public async Task Gemini_StreamChatAsync_RedactsQueryStringAndApiKey_OnHttp401Error()
+    {
+        const string secretKey = "AIzaSySecretGeminiKey12345";
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)
+            {
+                Content = new StringContent(
+                    $$$"""{"error":{"code":401,"message":"API key {{{secretKey}}} is invalid"}}""",
+                    Encoding.UTF8,
+                    "application/json")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new GeminiNativeAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.GeminiNative,
+            BaseUrl = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?key={secretKey}&alt=sse#",
+            ApiKey = secretKey,
+            Model = "gemini-2.5-flash"
+        };
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Hello")]))
+            {
+            }
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, ex.StatusCode);
+        Assert.DoesNotContain(secretKey, ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("alt=sse", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("?[REDACTED]", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("[REDACTED]", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Gemini_StreamChatAsync_ThrowsInvalidOperationExceptionOnMidStreamError()
+    {
+        const string secretKey = "AIzaSyMidStreamSecret";
+        var ssePayload = $$$"""data: {"error":{"code":429,"message":"Rate limit hit for {{{secretKey}}}","status":"RESOURCE_EXHAUSTED"}}""" + "\n";
+
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ssePayload, Encoding.UTF8, "text/event-stream")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new GeminiNativeAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.GeminiNative,
+            BaseUrl = "https://generativelanguage.googleapis.com",
+            ApiKey = secretKey,
+            Model = "gemini-2.5-flash"
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Hello")]))
+            {
+            }
+        });
+
+        Assert.Contains("Rate limit hit", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(secretKey, ex.Message, StringComparison.Ordinal);
+        Assert.Contains("[REDACTED]", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Gemini_StreamChatAsync_ThrowsInvalidOperationExceptionOnPromptFeedbackBlockReason()
+    {
+        var ssePayload = """data: {"promptFeedback":{"blockReason":"SAFETY","blockReasonMessage":"Blocked by safety filter"}}""" + "\n";
+
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ssePayload, Encoding.UTF8, "text/event-stream")
+            }));
+
+        using var httpClient = new HttpClient(handler);
+        var adapter = new GeminiNativeAdapter(httpClient);
+        var provider = new ProviderConfig
+        {
+            Protocol = LlmProtocolKind.GeminiNative,
+            BaseUrl = "https://generativelanguage.googleapis.com",
+            ApiKey = "gemini-key",
+            Model = "gemini-2.5-flash"
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var _ in adapter.StreamChatAsync(provider, [new ChatMessageItem("user", "Blocked content")]))
+            {
+            }
+        });
+
+        Assert.Contains("SAFETY", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Blocked by safety filter", ex.Message, StringComparison.Ordinal);
+    }
+
     private sealed class FakeHttpMessageHandler(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder) : HttpMessageHandler
     {

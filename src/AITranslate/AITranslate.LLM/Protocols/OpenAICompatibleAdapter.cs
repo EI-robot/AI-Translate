@@ -71,12 +71,13 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var url = EndpointUrlBuilder.Build(provider.BaseUrl, ModelsPath);
+        var url = EndpointUrlBuilder.BuildSibling(provider.BaseUrl, ModelsPath);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         ApplyAuthorization(request, provider.ApiKey);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "OpenAI-compatible", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -115,7 +116,7 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
-        var url = EndpointUrlBuilder.Build(provider.BaseUrl, AudioSpeechPath);
+        var url = EndpointUrlBuilder.BuildSibling(provider.BaseUrl, AudioSpeechPath);
         var payload = new JsonObject
         {
             ["model"] = string.IsNullOrWhiteSpace(provider.Model) ? DefaultTtsModel : provider.Model,
@@ -123,11 +124,12 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
             ["voice"] = string.IsNullOrWhiteSpace(voice) ? DefaultTtsVoice : voice.Trim()
         };
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
 
         using var request = CreateJsonPostRequest(url, provider.ApiKey, payload);
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "OpenAI-compatible", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -151,14 +153,15 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
             payload["temperature"] = provider.Temperature;
         }
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
 
         using var request = CreateJsonPostRequest(url, provider.ApiKey, payload);
         using var response = await _httpClient
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "OpenAI-compatible", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -174,7 +177,7 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
                 break;
             }
 
-            if (!TryExtractSseData(line, out var data))
+            if (!AdapterProtocolHelpers.TryExtractSseData(line, out var data))
             {
                 continue;
             }
@@ -186,6 +189,12 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
 
             using var doc = JsonDocument.Parse(data);
             var root = doc.RootElement;
+
+            if (AdapterProtocolHelpers.TryExtractErrorMessage(root, out var streamError))
+            {
+                var safeError = AdapterProtocolHelpers.RedactSecret(streamError, provider.ApiKey);
+                throw new InvalidOperationException($"OpenAI-compatible streaming error: {safeError}");
+            }
 
             var usage = TryParseChatUsage(root);
             string? explicitReasoning = null;
@@ -199,14 +208,14 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
                 if (firstChoice.TryGetProperty("delta", out var delta) &&
                     delta.ValueKind == JsonValueKind.Object)
                 {
-                    explicitReasoning = TryGetString(delta, "reasoning_content")
-                        ?? TryGetString(delta, "reasoning");
-                    rawContent = TryGetString(delta, "content");
+                    explicitReasoning = AdapterProtocolHelpers.TryGetString(delta, "reasoning_content")
+                        ?? AdapterProtocolHelpers.TryGetString(delta, "reasoning");
+                    rawContent = AdapterProtocolHelpers.TryGetString(delta, "content");
                 }
             }
 
             var (splitContent, splitReasoning) = splitter.Feed(rawContent);
-            var combinedReasoning = CombineNonEmpty(explicitReasoning, splitReasoning);
+            var combinedReasoning = AdapterProtocolHelpers.CombineNonEmpty(explicitReasoning, splitReasoning);
             var contentDelta = string.IsNullOrEmpty(splitContent) ? null : splitContent;
 
             if (contentDelta is not null || combinedReasoning is not null || usage is not null)
@@ -245,14 +254,15 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
             payload["temperature"] = provider.Temperature;
         }
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
 
         using var request = CreateJsonPostRequest(url, provider.ApiKey, payload);
         using var response = await _httpClient
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "OpenAI-compatible", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -281,7 +291,7 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
                 continue;
             }
 
-            if (!TryExtractSseData(line, out var data))
+            if (!AdapterProtocolHelpers.TryExtractSseData(line, out var data))
             {
                 continue;
             }
@@ -293,11 +303,39 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
 
             using var doc = JsonDocument.Parse(data);
             var root = doc.RootElement;
-            var eventType = TryGetString(root, "type") ?? currentEvent;
+            var eventType = AdapterProtocolHelpers.TryGetString(root, "type") ?? currentEvent;
+
+            if (string.Equals(eventType, "response.failed", StringComparison.Ordinal))
+            {
+                string failedMessage;
+                if (root.TryGetProperty("response", out var failedResp) &&
+                    failedResp.ValueKind == JsonValueKind.Object &&
+                    AdapterProtocolHelpers.TryExtractErrorMessage(failedResp, out var respError))
+                {
+                    failedMessage = respError;
+                }
+                else if (AdapterProtocolHelpers.TryExtractErrorMessage(root, out var topError))
+                {
+                    failedMessage = topError;
+                }
+                else
+                {
+                    failedMessage = "Response failed.";
+                }
+
+                var safeError = AdapterProtocolHelpers.RedactSecret(failedMessage, provider.ApiKey);
+                throw new InvalidOperationException($"OpenAI Responses streaming failed: {safeError}");
+            }
+
+            if (AdapterProtocolHelpers.TryExtractErrorMessage(root, out var streamError))
+            {
+                var safeError = AdapterProtocolHelpers.RedactSecret(streamError, provider.ApiKey);
+                throw new InvalidOperationException($"OpenAI Responses streaming error: {safeError}");
+            }
 
             if (string.Equals(eventType, "response.output_text.delta", StringComparison.Ordinal))
             {
-                var rawDelta = TryGetString(root, "delta");
+                var rawDelta = AdapterProtocolHelpers.TryGetString(root, "delta");
                 var (splitContent, splitReasoning) = splitter.Feed(rawDelta);
                 if (!string.IsNullOrEmpty(splitContent) || !string.IsNullOrEmpty(splitReasoning))
                 {
@@ -310,7 +348,7 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
                 or "response.reasoning_text.delta"
                 or "response.reasoning.delta")
             {
-                var reasoningDelta = TryGetString(root, "delta");
+                var reasoningDelta = AdapterProtocolHelpers.TryGetString(root, "delta");
                 if (!string.IsNullOrEmpty(reasoningDelta))
                 {
                     yield return new LlmStreamChunk(ReasoningDelta: reasoningDelta);
@@ -509,49 +547,6 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
         }
     }
 
-    private static void MergeExtraBody(JsonObject target, string? extraBodyJson)
-    {
-        if (string.IsNullOrWhiteSpace(extraBodyJson))
-        {
-            return;
-        }
-
-        var parsed = JsonNode.Parse(extraBodyJson);
-        if (parsed is not JsonObject extraObj)
-        {
-            throw new ArgumentException("ExtraBodyJson must be a valid JSON object.", nameof(extraBodyJson));
-        }
-
-        MergeJsonObjects(target, extraObj);
-    }
-
-    private static void MergeJsonObjects(JsonObject target, JsonObject source)
-    {
-        foreach (var kvp in source)
-        {
-            if (kvp.Value is JsonObject sourceChild && target[kvp.Key] is JsonObject targetChild)
-            {
-                MergeJsonObjects(targetChild, sourceChild);
-            }
-            else
-            {
-                target[kvp.Key] = kvp.Value?.DeepClone();
-            }
-        }
-    }
-
-    private static bool TryExtractSseData(string line, out string data)
-    {
-        if (!line.StartsWith("data:", StringComparison.Ordinal))
-        {
-            data = string.Empty;
-            return false;
-        }
-
-        data = line["data:".Length..].Trim();
-        return data.Length > 0;
-    }
-
     private static LlmUsage? TryParseChatUsage(JsonElement root)
     {
         if (!root.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object)
@@ -559,9 +554,9 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
             return null;
         }
 
-        var promptTokens = TryGetInt32(usage, "prompt_tokens");
-        var completionTokens = TryGetInt32(usage, "completion_tokens");
-        var totalTokens = TryGetInt32(usage, "total_tokens");
+        var promptTokens = AdapterProtocolHelpers.TryGetInt32(usage, "prompt_tokens");
+        var completionTokens = AdapterProtocolHelpers.TryGetInt32(usage, "completion_tokens");
+        var totalTokens = AdapterProtocolHelpers.TryGetInt32(usage, "total_tokens");
 
         if (promptTokens is null && completionTokens is null && totalTokens is null)
         {
@@ -581,9 +576,9 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
             return null;
         }
 
-        var inputTokens = TryGetInt32(usage, "input_tokens");
-        var outputTokens = TryGetInt32(usage, "output_tokens");
-        var totalTokens = TryGetInt32(usage, "total_tokens");
+        var inputTokens = AdapterProtocolHelpers.TryGetInt32(usage, "input_tokens");
+        var outputTokens = AdapterProtocolHelpers.TryGetInt32(usage, "output_tokens");
+        var totalTokens = AdapterProtocolHelpers.TryGetInt32(usage, "total_tokens");
 
         if (inputTokens is null && outputTokens is null && totalTokens is null)
         {
@@ -594,57 +589,5 @@ public sealed class OpenAICompatibleAdapter : ILlmProtocolAdapter, ILlmTtsAdapte
         var output = outputTokens ?? 0;
         var total = totalTokens ?? (input + output);
         return new LlmUsage(input, output, total);
-    }
-
-    private static string? TryGetString(JsonElement element, string propertyName)
-    {
-        return element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
-    }
-
-    private static int? TryGetInt32(JsonElement element, string propertyName)
-    {
-        return element.TryGetProperty(propertyName, out var prop) &&
-               prop.ValueKind == JsonValueKind.Number &&
-               prop.TryGetInt32(out var value)
-            ? value
-            : null;
-    }
-
-    private static string? CombineNonEmpty(string? first, string? second)
-    {
-        var hasFirst = !string.IsNullOrEmpty(first);
-        var hasSecond = !string.IsNullOrEmpty(second);
-
-        if (hasFirst && hasSecond)
-        {
-            return first + second;
-        }
-
-        if (hasFirst)
-        {
-            return first;
-        }
-
-        return hasSecond ? second : null;
-    }
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        string url,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var snippet = errorBody.Length > 500 ? errorBody[..500] : errorBody;
-        throw new HttpRequestException(
-            $"OpenAI-compatible request to '{url}' failed with HTTP {(int)response.StatusCode} ({response.StatusCode}): {snippet}",
-            inner: null,
-            statusCode: response.StatusCode);
     }
 }

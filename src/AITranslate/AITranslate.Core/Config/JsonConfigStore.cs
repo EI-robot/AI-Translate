@@ -53,10 +53,12 @@ public sealed class JsonConfigStore
         }
         catch (JsonException)
         {
+            TryBackupCorruptFile();
             return Normalize(_defaultFactory());
         }
         catch (NotSupportedException)
         {
+            TryBackupCorruptFile();
             return Normalize(_defaultFactory());
         }
     }
@@ -106,6 +108,21 @@ public sealed class JsonConfigStore
         config.Scenes ??= [];
         config.Glossary ??= [];
         return config;
+    }
+
+    private void TryBackupCorruptFile()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                File.Copy(FilePath, $"{FilePath}.corrupt.bak", overwrite: true);
+            }
+        }
+        catch
+        {
+            // Best-effort backup; never block recovery to defaults.
+        }
     }
 
     private static void TryDeleteTempFile(string path)

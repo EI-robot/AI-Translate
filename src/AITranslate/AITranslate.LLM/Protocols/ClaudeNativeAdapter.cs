@@ -63,12 +63,13 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var url = EndpointUrlBuilder.Build(provider.BaseUrl, ModelsPath);
+        var url = EndpointUrlBuilder.BuildSibling(provider.BaseUrl, ModelsPath);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         ApplyAnthropicHeaders(request, provider.ApiKey);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Claude", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -82,7 +83,7 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in dataElement.EnumerateArray())
         {
-            var id = TryGetString(item, "id");
+            var id = AdapterProtocolHelpers.TryGetString(item, "id");
             if (!string.IsNullOrWhiteSpace(id))
             {
                 ids.Add(id);
@@ -109,7 +110,8 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
-        await EnsureSuccessAsync(response, url, cancellationToken).ConfigureAwait(false);
+        await AdapterProtocolHelpers.EnsureSuccessAsync(
+            response, "Claude", url, provider.ApiKey, cancellationToken).ConfigureAwait(false);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -140,7 +142,7 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
                 continue;
             }
 
-            if (!TryExtractSseData(line, out var data))
+            if (!AdapterProtocolHelpers.TryExtractSseData(line, out var data))
             {
                 continue;
             }
@@ -152,7 +154,7 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
 
             using var doc = JsonDocument.Parse(data);
             var root = doc.RootElement;
-            var eventType = TryGetString(root, "type") ?? currentEvent;
+            var eventType = AdapterProtocolHelpers.TryGetString(root, "type") ?? currentEvent;
 
             if (string.Equals(eventType, "message_start", StringComparison.Ordinal))
             {
@@ -161,8 +163,8 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
                     msgElement.TryGetProperty("usage", out var startUsage) &&
                     startUsage.ValueKind == JsonValueKind.Object)
                 {
-                    trackedInputTokens = TryGetInt32(startUsage, "input_tokens") ?? trackedInputTokens;
-                    trackedOutputTokens = TryGetInt32(startUsage, "output_tokens") ?? trackedOutputTokens;
+                    trackedInputTokens = AdapterProtocolHelpers.TryGetInt32(startUsage, "input_tokens") ?? trackedInputTokens;
+                    trackedOutputTokens = AdapterProtocolHelpers.TryGetInt32(startUsage, "output_tokens") ?? trackedOutputTokens;
                 }
             }
             else if (string.Equals(eventType, "content_block_delta", StringComparison.Ordinal))
@@ -170,10 +172,10 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
                 if (root.TryGetProperty("delta", out var delta) &&
                     delta.ValueKind == JsonValueKind.Object)
                 {
-                    var deltaType = TryGetString(delta, "type");
+                    var deltaType = AdapterProtocolHelpers.TryGetString(delta, "type");
                     if (string.Equals(deltaType, "thinking_delta", StringComparison.Ordinal))
                     {
-                        var thinking = TryGetString(delta, "thinking");
+                        var thinking = AdapterProtocolHelpers.TryGetString(delta, "thinking");
                         if (!string.IsNullOrEmpty(thinking))
                         {
                             yield return new LlmStreamChunk(ReasoningDelta: thinking);
@@ -181,7 +183,7 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
                     }
                     else if (string.Equals(deltaType, "text_delta", StringComparison.Ordinal))
                     {
-                        var text = TryGetString(delta, "text");
+                        var text = AdapterProtocolHelpers.TryGetString(delta, "text");
                         if (!string.IsNullOrEmpty(text))
                         {
                             yield return new LlmStreamChunk(ContentDelta: text);
@@ -194,8 +196,8 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
                 if (root.TryGetProperty("usage", out var deltaUsage) &&
                     deltaUsage.ValueKind == JsonValueKind.Object)
                 {
-                    trackedInputTokens = TryGetInt32(deltaUsage, "input_tokens") ?? trackedInputTokens;
-                    trackedOutputTokens = TryGetInt32(deltaUsage, "output_tokens") ?? trackedOutputTokens;
+                    trackedInputTokens = AdapterProtocolHelpers.TryGetInt32(deltaUsage, "input_tokens") ?? trackedInputTokens;
+                    trackedOutputTokens = AdapterProtocolHelpers.TryGetInt32(deltaUsage, "output_tokens") ?? trackedOutputTokens;
 
                     if (trackedInputTokens is not null || trackedOutputTokens is not null)
                     {
@@ -208,12 +210,13 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
             }
             else if (string.Equals(eventType, "error", StringComparison.Ordinal))
             {
-                var errorMessage = root.TryGetProperty("error", out var errObj) &&
-                                   errObj.ValueKind == JsonValueKind.Object
-                    ? TryGetString(errObj, "message")
-                    : null;
+                var errorMessage = AdapterProtocolHelpers.TryExtractErrorMessage(root, out var extracted)
+                    ? extracted
+                    : data;
+                var safeUrl = AdapterProtocolHelpers.RedactUrl(url, provider.ApiKey);
+                var safeError = AdapterProtocolHelpers.RedactSecret(errorMessage, provider.ApiKey);
                 throw new HttpRequestException(
-                    $"Claude streaming error from '{url}': {errorMessage ?? data}");
+                    $"Claude streaming error from '{safeUrl}': {safeError}");
             }
         }
 
@@ -333,7 +336,7 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
             payload["temperature"] = provider.Temperature;
         }
 
-        MergeExtraBody(payload, provider.ExtraBodyJson);
+        AdapterProtocolHelpers.MergeExtraBody(payload, provider.ExtraBodyJson);
         return payload;
     }
 
@@ -367,78 +370,5 @@ public sealed class ClaudeNativeAdapter : ILlmProtocolAdapter
         }
 
         request.Headers.TryAddWithoutValidation(AnthropicVersionHeader, AnthropicVersionValue);
-    }
-
-    private static void MergeExtraBody(JsonObject target, string? extraBodyJson)
-    {
-        if (string.IsNullOrWhiteSpace(extraBodyJson))
-        {
-            return;
-        }
-
-        var parsed = JsonNode.Parse(extraBodyJson);
-        if (parsed is not JsonObject extraObj)
-        {
-            throw new ArgumentException("ExtraBodyJson must be a valid JSON object.", nameof(extraBodyJson));
-        }
-
-        MergeJsonObjects(target, extraObj);
-    }
-
-    private static void MergeJsonObjects(JsonObject target, JsonObject source)
-    {
-        foreach (var kvp in source)
-        {
-            if (kvp.Value is JsonObject sourceChild && target[kvp.Key] is JsonObject targetChild)
-            {
-                MergeJsonObjects(targetChild, sourceChild);
-            }
-            else
-            {
-                target[kvp.Key] = kvp.Value?.DeepClone();
-            }
-        }
-    }
-
-    private static bool TryExtractSseData(string line, out string data)
-    {
-        if (!line.StartsWith("data:", StringComparison.Ordinal))
-        {
-            data = string.Empty;
-            return false;
-        }
-
-        data = line["data:".Length..].Trim();
-        return data.Length > 0;
-    }
-
-    private static string? TryGetString(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == JsonValueKind.String
-            ? prop.GetString()
-            : null;
-
-    private static int? TryGetInt32(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var prop) &&
-        prop.ValueKind == JsonValueKind.Number &&
-        prop.TryGetInt32(out var value)
-            ? value
-            : null;
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        string url,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        var snippet = errorBody.Length > 500 ? errorBody[..500] : errorBody;
-        throw new HttpRequestException(
-            $"Claude request to '{url}' failed with HTTP {(int)response.StatusCode} ({response.StatusCode}): {snippet}",
-            inner: null,
-            statusCode: response.StatusCode);
     }
 }
