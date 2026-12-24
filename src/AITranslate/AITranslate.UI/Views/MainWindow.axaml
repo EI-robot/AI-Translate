@@ -35,6 +35,12 @@
       <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
       <Setter Property="Foreground" Value="{DynamicResource BobAccentBrush}" />
     </Style>
+    <Style Selector="Button.pin-btn">
+      <Setter Property="ToolTip.Tip" Value="{DynamicResource Main.PinWindow}" />
+    </Style>
+    <Style Selector="Button.pin-btn.active">
+      <Setter Property="ToolTip.Tip" Value="{DynamicResource Main.UnpinWindow}" />
+    </Style>
 
     <Style Selector="Button.subtle-action">
       <Setter Property="Background" Value="Transparent" />
@@ -102,10 +108,9 @@
                     Spacing="2"
                     VerticalAlignment="Center">
           <!-- 1. Pin / Topmost -->
-          <Button Classes="top-icon"
+          <Button Classes="top-icon pin-btn"
                   Classes.active="{Binding IsTopmost}"
                   Command="{Binding ToggleTopmostCommand}"
-                  ToolTip.Tip="{DynamicResource Main.PinWindow}"
                   Content="📌" />
           <!-- 2. Screenshot Translate -->
           <Button Classes="top-icon"
@@ -310,6 +315,39 @@
                   Padding="10,5"
                   CornerRadius="{DynamicResource BobRadiusBadge}"
                   Margin="8,0,0,0" />
+        </Grid>
+      </Border>
+
+      <!-- Global Hotkey Conflict Warning Banner -->
+      <Border IsVisible="{Binding HasHotkeyConflictNotice}"
+              Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobDangerBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="{DynamicResource BobPaddingCard}">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding HotkeyConflictNotice}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     Foreground="{DynamicResource BobTextPrimary}"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center" />
+          <Button Grid.Column="1"
+                  Command="{Binding RequestOpenHotkeysSettingsCommand}"
+                  Content="{DynamicResource Main.ConfigureHotkeys}"
+                  Background="{DynamicResource BobAccentBrush}"
+                  Foreground="{DynamicResource BobPillActiveFg}"
+                  FontSize="{DynamicResource BobFontSizeCaption}"
+                  Padding="10,5"
+                  CornerRadius="{DynamicResource BobRadiusBadge}"
+                  Margin="8,0,4,0"
+                  Cursor="Hand" />
+          <Button Grid.Column="2"
+                  Classes="subtle-action"
+                  Command="{Binding DismissHotkeyConflictNoticeCommand}"
+                  ToolTip.Tip="{DynamicResource Common.Close}"
+                  Content="✕"
+                  VerticalAlignment="Center" />
         </Grid>
       </Border>
 

@@ -103,14 +103,29 @@ public sealed class JsonConfigStore
         }
     }
 
+    public const int DefaultAutoTranslateDebounceMs = 500;
+    public const int MinAutoTranslateDebounceMs = 150;
+    public const int MaxAutoTranslateDebounceMs = 3000;
+
     private static AppConfig Normalize(AppConfig config)
     {
         config.ThemeMode = NormalizeThemeMode(config.ThemeMode);
+        config.AutoTranslateDebounceMs = NormalizeAutoTranslateDebounceMs(config.AutoTranslateDebounceMs);
         config.Hotkeys = NormalizeHotkeys(config.Hotkeys);
         config.Providers ??= [];
         config.Scenes ??= [];
         config.Glossary ??= [];
         return config;
+    }
+
+    public static int NormalizeAutoTranslateDebounceMs(int debounceMs)
+    {
+        if (debounceMs <= 0)
+        {
+            return DefaultAutoTranslateDebounceMs;
+        }
+
+        return Math.Clamp(debounceMs, MinAutoTranslateDebounceMs, MaxAutoTranslateDebounceMs);
     }
 
     public static HotkeyConfig NormalizeHotkeys(HotkeyConfig? hotkeys)

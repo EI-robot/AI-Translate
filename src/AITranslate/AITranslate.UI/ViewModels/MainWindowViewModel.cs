@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using AITranslate.Core.Config;
 using AITranslate.Core.Language;
 using AITranslate.Core.Models;
@@ -25,6 +26,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly bool _isInitialized;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _cardRetryCts = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _batchCts;
+    private CancellationTokenSource? _debounceCts;
+    private bool _suppressAutoTranslate;
+    private IReadOnlyList<string> _failedHotkeyGestures = [];
     private int _translationVersion;
 
     public MainWindowViewModel(
@@ -135,11 +139,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool HasScreenshotNotice => !string.IsNullOrWhiteSpace(ScreenshotNotice);
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHotkeyConflictNotice))]
+    private string? _hotkeyConflictNotice;
+
+    public bool HasHotkeyConflictNotice => !string.IsNullOrWhiteSpace(HotkeyConflictNotice);
+
     public int CharacterCount => SourceText?.Length ?? 0;
 
     public bool HasSourceText => !string.IsNullOrWhiteSpace(SourceText);
 
     public event EventHandler? OpenSettingsRequested;
+
+    public event EventHandler? OpenHotkeysSettingsRequested;
 
     public event EventHandler? OpenHistoryRequested;
 
@@ -148,6 +160,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnSourceTextChanged(string value)
     {
         UpdateLanguageDetectionPreview(value);
+        ScheduleDebouncedAutoTranslate(value);
     }
 
     partial void OnSourceLanguageChanged(string value)
@@ -224,6 +237,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task TranslateAsync(CancellationToken cancellationToken = default)
     {
+        CancelPendingDebounce();
+
         if (string.IsNullOrWhiteSpace(SourceText))
         {
             return;
@@ -282,7 +297,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     ttsService: _ttsService,
                     retryHandler: c => RetryCardCommand.ExecuteAsync(c),
                     targetLanguage: effectiveTarget,
-                    ttsOrchestrator: _ttsOrchestrator);
+                    ttsOrchestrator: _ttsOrchestrator,
+                    uiDispatcher: _uiDispatcher);
 
                 cardMap[provider.Id] = card;
                 Cards.Add(card);
@@ -586,11 +602,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void ClearSource()
     {
+        CancelPendingDebounce();
         CancelInFlightTranslations();
         Interlocked.Increment(ref _translationVersion);
         IsTranslating = false;
         ScreenshotNotice = null;
-        SourceText = string.Empty;
+        _suppressAutoTranslate = true;
+        try
+        {
+            SourceText = string.Empty;
+        }
+        finally
+        {
+            _suppressAutoTranslate = false;
+        }
+
         DetectedLanguageLabel = "AUTO";
         Cards.Clear();
     }
@@ -654,19 +680,65 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand]
+    private void RequestOpenHotkeysSettings()
+    {
+        if (OpenHotkeysSettingsRequested is not null)
+        {
+            OpenHotkeysSettingsRequested.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private void DismissHotkeyConflictNotice()
+    {
+        _failedHotkeyGestures = [];
+        HotkeyConflictNotice = null;
+    }
+
+    public void ReportHotkeyConflicts(IReadOnlyList<string>? failedGestures)
+    {
+        var normalized = failedGestures is null
+            ? []
+            : failedGestures
+                .Where(g => !string.IsNullOrWhiteSpace(g))
+                .Select(g => g.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+        _uiDispatcher.Post(() =>
+        {
+            _failedHotkeyGestures = normalized;
+            HotkeyConflictNotice = FormatHotkeyConflictNotice(normalized);
+        });
+    }
+
     public void RestoreFromHistory(AITranslate.Core.History.HistoryRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
 
         _uiDispatcher.Post(() =>
         {
+            CancelPendingDebounce();
             SourceLanguage = string.IsNullOrWhiteSpace(record.SourceLang)
                 ? LanguageCode.Auto
                 : LanguageCode.Normalize(record.SourceLang);
             TargetLanguage = string.IsNullOrWhiteSpace(record.TargetLang)
                 ? LanguageCode.Auto
                 : LanguageCode.Normalize(record.TargetLang);
-            SourceText = record.SourceText;
+
+            _suppressAutoTranslate = true;
+            try
+            {
+                SourceText = record.SourceText;
+            }
+            finally
+            {
+                _suppressAutoTranslate = false;
+            }
 
             var sceneChanged = !string.IsNullOrWhiteSpace(record.SceneId)
                 && !string.Equals(SelectedSceneId, record.SceneId, StringComparison.OrdinalIgnoreCase)
@@ -700,6 +772,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (!Scenes.Any(s => string.Equals(s.Id, SelectedSceneId, StringComparison.OrdinalIgnoreCase)))
             {
                 SelectedSceneId = ResolveInitialSceneId(updatedConfig);
+            }
+
+            if (_failedHotkeyGestures.Count > 0)
+            {
+                HotkeyConflictNotice = FormatHotkeyConflictNotice(_failedHotkeyGestures);
             }
         });
     }
@@ -749,6 +826,91 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         return languageCode.ToUpperInvariant();
+    }
+
+    private void ScheduleDebouncedAutoTranslate(string value)
+    {
+        CancelPendingDebounce();
+
+        if (!_isInitialized || _suppressAutoTranslate || !_appState.Config.AutoTranslate || string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var delayMs = JsonConfigStore.NormalizeAutoTranslateDebounceMs(_appState.Config.AutoTranslateDebounceMs);
+        var cts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _debounceCts, cts);
+        CancelCtsSafe(previous);
+
+        _ = RunDebouncedTranslateAsync(delayMs, cts);
+    }
+
+    private async Task RunDebouncedTranslateAsync(int delayMs, CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(delayMs, cts.Token).ConfigureAwait(false);
+            if (cts.IsCancellationRequested || !_appState.Config.AutoTranslate)
+            {
+                return;
+            }
+
+            _uiDispatcher.Post(() =>
+            {
+                if (cts.IsCancellationRequested || !_appState.Config.AutoTranslate || string.IsNullOrWhiteSpace(SourceText))
+                {
+                    return;
+                }
+
+                ActiveTranslationTask = TranslateCommand.ExecuteAsync(null);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled by further typing, ClearSource, or manual TranslateCommand.
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _debounceCts, null, cts);
+            cts.Dispose();
+        }
+    }
+
+    private void CancelPendingDebounce()
+    {
+        var previous = Interlocked.Exchange(ref _debounceCts, null);
+        CancelCtsSafe(previous);
+    }
+
+    private string? FormatHotkeyConflictNotice(IReadOnlyList<string> failedGestures)
+    {
+        if (failedGestures.Count == 0)
+        {
+            return null;
+        }
+
+        var template = _appState.Localization.GetString("Main.HotkeyConflictBanner");
+        var joined = string.Join(", ", failedGestures);
+        return template.Contains("{0}", StringComparison.Ordinal)
+            ? string.Format(CultureInfo.CurrentCulture, template, joined)
+            : $"{template} {joined}";
+    }
+
+    private static void CancelCtsSafe(CancellationTokenSource? cts)
+    {
+        if (cts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed.
+        }
     }
 
     private void CancelInFlightTranslations()

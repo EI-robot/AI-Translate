@@ -157,7 +157,7 @@
                    Foreground="{DynamicResource BobTextSecondary}"
                    VerticalAlignment="Center" />
         <TextBlock Grid.Column="1"
-                   Text="{Binding RecordCount}"
+                   Text="{Binding RecordCountText}"
                    FontSize="{DynamicResource BobFontSizeCaption}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource BobTextSecondary}"

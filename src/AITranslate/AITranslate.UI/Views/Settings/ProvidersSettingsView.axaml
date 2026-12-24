@@ -290,10 +290,16 @@
                          CornerRadius="{DynamicResource BobRadiusControl}" />
                 <ToggleButton Grid.Column="2"
                               IsChecked="{Binding IsApiKeyVisible, Mode=TwoWay}"
-                              Content="{DynamicResource Providers.ShowApiKey}"
                               CornerRadius="{DynamicResource BobRadiusControl}"
                               Padding="12,6"
-                              FontSize="{DynamicResource BobFontSizeCaption}" />
+                              FontSize="{DynamicResource BobFontSizeCaption}">
+                  <Panel>
+                    <TextBlock IsVisible="{Binding !IsApiKeyVisible}"
+                               Text="{DynamicResource Providers.ShowApiKey}" />
+                    <TextBlock IsVisible="{Binding IsApiKeyVisible}"
+                               Text="{DynamicResource Providers.HideApiKey}" />
+                  </Panel>
+                </ToggleButton>
               </Grid>
             </StackPanel>
 

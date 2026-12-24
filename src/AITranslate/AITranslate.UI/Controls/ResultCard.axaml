@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AITranslate.UI.ViewModels"
+             xmlns:controls="using:AITranslate.UI.Controls"
              x:Class="AITranslate.UI.Controls.ResultCard"
              x:DataType="vm:TranslationCardViewModel">
   <UserControl.Styles>
@@ -104,6 +105,9 @@
             <StackPanel Orientation="Horizontal" Spacing="5">
               <TextBlock Text="💭" />
               <TextBlock Text="{DynamicResource ResultCard.ThinkingProcess}" />
+              <TextBlock IsVisible="{Binding HasReasoningDuration}"
+                         Text="{Binding ReasoningDurationLabel}"
+                         Foreground="{DynamicResource BobTextSecondary}" />
               <TextBlock Text="{Binding ReasoningChevron}" />
             </StackPanel>
           </Button>
@@ -127,13 +131,9 @@
                    FontSize="{DynamicResource BobFontSizeBody}"
                    Foreground="{DynamicResource BobTextSecondary}" />
 
-        <!-- Pure Translation Content -->
-        <SelectableTextBlock IsVisible="{Binding HasContent}"
-                             Text="{Binding ContentText}"
-                             FontSize="{DynamicResource BobFontSizeBody}"
-                             Foreground="{DynamicResource BobTextPrimary}"
-                             TextWrapping="Wrap"
-                             LineHeight="20" />
+        <!-- Pure Translation Content (Native Bob Markdown View) -->
+        <controls:BobMarkdownView IsVisible="{Binding HasContent}"
+                                  Markdown="{Binding ContentText}" />
 
         <!-- Error Banner -->
         <Border IsVisible="{Binding HasError}"
@@ -175,8 +175,22 @@
             <Button Classes="card-action"
                     Command="{Binding CopyPureContentCommand}"
                     IsEnabled="{Binding HasContent}"
-                    ToolTip.Tip="{DynamicResource ResultCard.Copy}"
-                    Content="{DynamicResource ResultCard.Copy}" />
+                    ToolTip.Tip="{DynamicResource ResultCard.Copy}">
+              <Panel>
+                <TextBlock IsVisible="{Binding !JustCopied}"
+                           Text="{DynamicResource ResultCard.Copy}" />
+                <StackPanel IsVisible="{Binding JustCopied}"
+                            Orientation="Horizontal"
+                            Spacing="3">
+                  <TextBlock Text="✓"
+                             Foreground="{DynamicResource BobSuccessBrush}"
+                             FontWeight="SemiBold" />
+                  <TextBlock Text="{DynamicResource ResultCard.Copied}"
+                             Foreground="{DynamicResource BobSuccessBrush}"
+                             FontWeight="SemiBold" />
+                </StackPanel>
+              </Panel>
+            </Button>
           </StackPanel>
         </Grid>
       </StackPanel>

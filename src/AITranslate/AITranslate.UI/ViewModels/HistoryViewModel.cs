@@ -90,15 +90,18 @@ public sealed partial class HistoryViewModel : ObservableObject
     private readonly IHistoryStore _historyStore;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly Action<HistoryRecord>? _onRestore;
+    private readonly LocalizationService? _localization;
 
     public HistoryViewModel(
         IHistoryStore historyStore,
         IUiDispatcher uiDispatcher,
-        Action<HistoryRecord>? onRestore = null)
+        Action<HistoryRecord>? onRestore = null,
+        LocalizationService? localization = null)
     {
         _historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
         _uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
         _onRestore = onRestore;
+        _localization = localization;
         Records = new ObservableCollection<HistoryItemViewModel>();
     }
 
@@ -114,6 +117,22 @@ public sealed partial class HistoryViewModel : ObservableObject
     private bool _isLoading;
 
     public int RecordCount => Records.Count;
+
+    public string RecordCountText
+    {
+        get
+        {
+            if (_localization is null)
+            {
+                return RecordCount.ToString(CultureInfo.InvariantCulture);
+            }
+
+            var template = _localization.GetString("History.RecordCount");
+            return template.Contains("{0}", StringComparison.Ordinal)
+                ? string.Format(CultureInfo.CurrentCulture, template, RecordCount)
+                : $"{RecordCount}";
+        }
+    }
 
     public bool HasRecords => Records.Count > 0;
 
@@ -140,6 +159,7 @@ public sealed partial class HistoryViewModel : ObservableObject
 
                 SelectedRecord = Records.FirstOrDefault();
                 OnPropertyChanged(nameof(RecordCount));
+                OnPropertyChanged(nameof(RecordCountText));
                 OnPropertyChanged(nameof(HasRecords));
             });
         }
@@ -189,6 +209,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             }
 
             OnPropertyChanged(nameof(RecordCount));
+            OnPropertyChanged(nameof(RecordCountText));
             OnPropertyChanged(nameof(HasRecords));
         });
     }
@@ -203,6 +224,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             Records.Clear();
             SelectedRecord = null;
             OnPropertyChanged(nameof(RecordCount));
+            OnPropertyChanged(nameof(RecordCountText));
             OnPropertyChanged(nameof(HasRecords));
         });
     }

@@ -123,6 +123,7 @@ public sealed class AppStateService
         }
 
         loaded.ThemeMode = JsonConfigStore.NormalizeThemeMode(loaded.ThemeMode);
+        loaded.AutoTranslateDebounceMs = JsonConfigStore.NormalizeAutoTranslateDebounceMs(loaded.AutoTranslateDebounceMs);
         loaded.Hotkeys = JsonConfigStore.NormalizeHotkeys(loaded.Hotkeys);
 
         if (_secureStorage is not null)
@@ -181,8 +182,10 @@ public sealed class AppStateService
         // mutations to Config.Providers / Scenes / Glossary cannot race with serialization.
         var snapshot = CloneConfig(Config, scrubApiKeys: false);
         snapshot.ThemeMode = JsonConfigStore.NormalizeThemeMode(snapshot.ThemeMode);
+        snapshot.AutoTranslateDebounceMs = JsonConfigStore.NormalizeAutoTranslateDebounceMs(snapshot.AutoTranslateDebounceMs);
         snapshot.Hotkeys = JsonConfigStore.NormalizeHotkeys(snapshot.Hotkeys);
         Config.ThemeMode = snapshot.ThemeMode;
+        Config.AutoTranslateDebounceMs = snapshot.AutoTranslateDebounceMs;
         Config.Hotkeys = JsonConfigStore.NormalizeHotkeys(snapshot.Hotkeys);
 
         await _saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -288,6 +291,8 @@ public sealed class AppStateService
             ThemeMode = source.ThemeMode,
             PrimaryLanguage = source.PrimaryLanguage,
             SecondaryLanguage = source.SecondaryLanguage,
+            AutoTranslate = source.AutoTranslate,
+            AutoTranslateDebounceMs = JsonConfigStore.NormalizeAutoTranslateDebounceMs(source.AutoTranslateDebounceMs),
             PrimaryVlmProviderId = source.PrimaryVlmProviderId,
             TtsMode = source.TtsMode,
             TtsProviderId = source.TtsProviderId,

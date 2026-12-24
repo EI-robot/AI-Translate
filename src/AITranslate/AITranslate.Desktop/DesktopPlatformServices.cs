@@ -92,7 +92,7 @@ public sealed class DesktopServiceContainer : IDisposable
         new(AppState, LlmGateway, Localization, UiDispatcher);
 
     public HistoryViewModel CreateHistoryViewModel(Action<HistoryRecord>? onRestore = null) =>
-        new(HistoryStore, UiDispatcher, onRestore);
+        new(HistoryStore, UiDispatcher, onRestore, Localization);
 
     public void Dispose()
     {

@@ -82,7 +82,7 @@ public sealed partial class HotkeysSettingsViewModel : ObservableObject, IDispos
         _uiDispatcher.Post(() =>
         {
             ValidationMessage = string.Empty;
-            StatusMessage = "Hotkeys saved.";
+            StatusMessage = _appState.Localization.GetString("Hotkeys.Saved");
         });
     }
 
@@ -108,19 +108,19 @@ public sealed partial class HotkeysSettingsViewModel : ObservableObject, IDispos
 
         if (!HotkeyParser.TryNormalize(ShowHideGesture, out showHide))
         {
-            error = "Invalid Show / Hide hotkey. Use Modifier+Key (e.g. Alt+Space, Ctrl+Shift+A).";
+            error = _appState.Localization.GetString("Hotkeys.Error.ShowHide");
             return false;
         }
 
         if (!HotkeyParser.TryNormalize(SelectionTranslateGesture, out selectionTranslate))
         {
-            error = "Invalid Translate Selection hotkey. Use Modifier+Key (e.g. Alt+D, Ctrl+Shift+D).";
+            error = _appState.Localization.GetString("Hotkeys.Error.Selection");
             return false;
         }
 
         if (!HotkeyParser.TryNormalize(ScreenshotTranslateGesture, out screenshotTranslate))
         {
-            error = "Invalid Screenshot OCR hotkey. Use Modifier+Key (e.g. Alt+S, Ctrl+Shift+S).";
+            error = _appState.Localization.GetString("Hotkeys.Error.Screenshot");
             return false;
         }
 
@@ -133,7 +133,7 @@ public sealed partial class HotkeysSettingsViewModel : ObservableObject, IDispos
 
         if (distinct.Count < 3)
         {
-            error = "Each global hotkey must be unique.";
+            error = _appState.Localization.GetString("Hotkeys.Error.Duplicate");
             return false;
         }
 

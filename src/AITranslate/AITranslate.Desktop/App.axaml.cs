@@ -24,6 +24,7 @@ public sealed partial class App : Application
     private bool _isExiting;
     private int _selectionInFlight;
     private int _screenshotInFlight;
+    private IReadOnlyList<string> _lastHotkeyConflicts = [];
 
     public DesktopServiceContainer? Services { get; private set; }
 
@@ -129,8 +130,14 @@ public sealed partial class App : Application
         };
 
         mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
+        mainViewModel.OpenHotkeysSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services, SettingsTab.Hotkeys);
         mainViewModel.OpenHistoryRequested += (_, _) => ShowOrActivateHistoryWindow(services, mainViewModel, mainWindow);
         mainViewModel.ScreenshotTranslateRequested += (_, _) => _ = TriggerScreenshotTranslateAsync(services);
+
+        if (_lastHotkeyConflicts.Count > 0)
+        {
+            mainViewModel.ReportHotkeyConflicts(_lastHotkeyConflicts);
+        }
 
         return mainWindow;
     }
@@ -148,20 +155,38 @@ public sealed partial class App : Application
         services.HotkeyService.UnregisterAll();
 
         var hotkeys = JsonConfigStore.NormalizeHotkeys(config.Hotkeys);
-        services.HotkeyService.Register(
-            HotkeyIdShowHide,
-            hotkeys.ShowHide,
-            () => Dispatcher.UIThread.Post(ToggleMainWindowVisibility));
+        var isRealHotkeyService = services.HotkeyService is not StubPlatformHotkeyService;
+        var failedGestures = new List<string>();
 
-        services.HotkeyService.Register(
-            HotkeyIdSelectionTranslate,
-            hotkeys.SelectionTranslate,
-            () => _ = TriggerSelectionTranslateAsync(services));
+        if (!services.HotkeyService.Register(
+                HotkeyIdShowHide,
+                hotkeys.ShowHide,
+                () => Dispatcher.UIThread.Post(ToggleMainWindowVisibility))
+            && isRealHotkeyService)
+        {
+            failedGestures.Add(hotkeys.ShowHide);
+        }
 
-        services.HotkeyService.Register(
-            HotkeyIdScreenshotTranslate,
-            hotkeys.ScreenshotTranslate,
-            () => _ = TriggerScreenshotTranslateAsync(services));
+        if (!services.HotkeyService.Register(
+                HotkeyIdSelectionTranslate,
+                hotkeys.SelectionTranslate,
+                () => _ = TriggerSelectionTranslateAsync(services))
+            && isRealHotkeyService)
+        {
+            failedGestures.Add(hotkeys.SelectionTranslate);
+        }
+
+        if (!services.HotkeyService.Register(
+                HotkeyIdScreenshotTranslate,
+                hotkeys.ScreenshotTranslate,
+                () => _ = TriggerScreenshotTranslateAsync(services))
+            && isRealHotkeyService)
+        {
+            failedGestures.Add(hotkeys.ScreenshotTranslate);
+        }
+
+        _lastHotkeyConflicts = failedGestures;
+        _mainViewModel?.ReportHotkeyConflicts(failedGestures);
     }
 
     private async Task TriggerSelectionTranslateAsync(DesktopServiceContainer services)
@@ -344,15 +369,25 @@ public sealed partial class App : Application
         return null;
     }
 
-    private void ShowOrActivateSettingsWindow(DesktopServiceContainer services)
+    private void ShowOrActivateSettingsWindow(DesktopServiceContainer services, SettingsTab? initialTab = null)
     {
         if (_settingsWindow is not null)
         {
+            if (initialTab.HasValue && _settingsWindow.DataContext is SettingsWindowViewModel existingVm)
+            {
+                existingVm.SelectedTab = initialTab.Value;
+            }
+
             ShowAndActivateWindow(_settingsWindow);
             return;
         }
 
         var settingsViewModel = services.CreateSettingsWindowViewModel();
+        if (initialTab.HasValue)
+        {
+            settingsViewModel.SelectedTab = initialTab.Value;
+        }
+
         var settingsWindow = new SettingsWindow
         {
             DataContext = settingsViewModel,

@@ -52,6 +52,8 @@
   <x:String x:Key="Screenshot.DragHint">拖动鼠标框选截图区域 · 按 Esc 或右键取消</x:String>
   <x:String x:Key="Main.NoProviderHint">尚未启用任何 AI 服务商，请先完成配置。</x:String>
   <x:String x:Key="Main.ConfigureNow">立即配置</x:String>
+  <x:String x:Key="Main.HotkeyConflictBanner">以下全局快捷键注册失败（可能被其他应用占用）：{0}</x:String>
+  <x:String x:Key="Main.ConfigureHotkeys">修改快捷键</x:String>
   <x:String x:Key="Main.Translating">翻译中...</x:String>
   <x:String x:Key="Main.Ready">就绪</x:String>
 
@@ -120,12 +122,15 @@
   <x:String x:Key="General.Theme.System">跟随系统</x:String>
   <x:String x:Key="General.Theme.Light">浅色</x:String>
   <x:String x:Key="General.Theme.Dark">深色</x:String>
+  <x:String x:Key="General.AutoTranslate">输入停顿后自动翻译</x:String>
+  <x:String x:Key="General.AutoTranslateHint">停止输入 500ms 后自动开始翻译，按 Enter 可立即翻译。</x:String>
   <x:String x:Key="General.AutoFlipSection">自动互译语言</x:String>
   <x:String x:Key="General.AutoFlipHint">当目标语言为「自动」时，检测到首选语言将自动译为第二语言，反之亦然。</x:String>
   <x:String x:Key="General.PrimaryLanguage">首选语言</x:String>
   <x:String x:Key="General.SecondaryLanguage">第二语言</x:String>
   <x:String x:Key="General.TtsMode">语音朗读模式</x:String>
   <x:String x:Key="General.TtsMode.SystemOffline">系统离线语音</x:String>
+  <x:String x:Key="General.TtsMode.LlmApi">云端 LLM 语音</x:String>
   <x:String x:Key="General.TtsMode.CloudLlm">云端 AI 语音</x:String>
   <x:String x:Key="General.TtsMode.Disabled">关闭朗读</x:String>
   <x:String x:Key="General.TtsProvider">语音合成服务商</x:String>
@@ -142,6 +147,10 @@
   <x:String x:Key="Hotkeys.ShortcutHeader">快捷键</x:String>
   <x:String x:Key="Hotkeys.ResetDefaults">恢复默认</x:String>
   <x:String x:Key="Hotkeys.Saved">快捷键已保存。</x:String>
+  <x:String x:Key="Hotkeys.Error.ShowHide">「显示/隐藏主窗口」快捷键格式无效，请使用 修饰键+按键（例如 Alt+Space、Ctrl+Shift+A）。</x:String>
+  <x:String x:Key="Hotkeys.Error.Selection">「划词翻译」快捷键格式无效，请使用 修饰键+按键（例如 Alt+D、Ctrl+Shift+D）。</x:String>
+  <x:String x:Key="Hotkeys.Error.Screenshot">「截图翻译」快捷键格式无效，请使用 修饰键+按键（例如 Alt+S、Ctrl+Shift+S）。</x:String>
+  <x:String x:Key="Hotkeys.Error.Duplicate">各个全局快捷键不能重复。</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">场景提示词</x:String>

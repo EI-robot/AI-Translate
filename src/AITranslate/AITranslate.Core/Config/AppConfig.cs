@@ -8,6 +8,8 @@ public sealed class AppConfig
     public string ThemeMode { get; set; } = "System";
     public string PrimaryLanguage { get; set; } = LanguageCode.ChineseSimplified;
     public string SecondaryLanguage { get; set; } = LanguageCode.English;
+    public bool AutoTranslate { get; set; } = true;
+    public int AutoTranslateDebounceMs { get; set; } = 500;
     public string? PrimaryVlmProviderId { get; set; }
     public TtsMode TtsMode { get; set; } = TtsMode.SystemOffline;
     public string? TtsProviderId { get; set; }

@@ -52,6 +52,8 @@
   <x:String x:Key="Screenshot.DragHint">Drag to select a region · Esc or Right-click to cancel</x:String>
   <x:String x:Key="Main.NoProviderHint">No active AI provider configured yet.</x:String>
   <x:String x:Key="Main.ConfigureNow">Configure Now</x:String>
+  <x:String x:Key="Main.HotkeyConflictBanner">Failed to register global hotkeys (may conflict with another app): {0}</x:String>
+  <x:String x:Key="Main.ConfigureHotkeys">Change Hotkeys</x:String>
   <x:String x:Key="Main.Translating">Translating...</x:String>
   <x:String x:Key="Main.Ready">Ready</x:String>
 
@@ -120,12 +122,15 @@
   <x:String x:Key="General.Theme.System">Follow System</x:String>
   <x:String x:Key="General.Theme.Light">Light</x:String>
   <x:String x:Key="General.Theme.Dark">Dark</x:String>
+  <x:String x:Key="General.AutoTranslate">Auto-translate after pause</x:String>
+  <x:String x:Key="General.AutoTranslateHint">Automatically starts translating 500ms after you stop typing. Press Enter to translate immediately.</x:String>
   <x:String x:Key="General.AutoFlipSection">Auto-Flip Languages</x:String>
   <x:String x:Key="General.AutoFlipHint">When target is Auto, text in your Primary Language translates to Secondary Language, and vice versa.</x:String>
   <x:String x:Key="General.PrimaryLanguage">Primary Language</x:String>
   <x:String x:Key="General.SecondaryLanguage">Secondary Language</x:String>
   <x:String x:Key="General.TtsMode">Text-to-Speech Mode</x:String>
   <x:String x:Key="General.TtsMode.SystemOffline">System Offline TTS</x:String>
+  <x:String x:Key="General.TtsMode.LlmApi">LLM API TTS</x:String>
   <x:String x:Key="General.TtsMode.CloudLlm">Cloud AI TTS</x:String>
   <x:String x:Key="General.TtsMode.Disabled">Disabled</x:String>
   <x:String x:Key="General.TtsProvider">TTS Provider</x:String>
@@ -142,6 +147,10 @@
   <x:String x:Key="Hotkeys.ShortcutHeader">Shortcut</x:String>
   <x:String x:Key="Hotkeys.ResetDefaults">Reset Defaults</x:String>
   <x:String x:Key="Hotkeys.Saved">Hotkeys saved.</x:String>
+  <x:String x:Key="Hotkeys.Error.ShowHide">Invalid Show / Hide hotkey. Use Modifier+Key (e.g. Alt+Space, Ctrl+Shift+A).</x:String>
+  <x:String x:Key="Hotkeys.Error.Selection">Invalid Translate Selection hotkey. Use Modifier+Key (e.g. Alt+D, Ctrl+Shift+D).</x:String>
+  <x:String x:Key="Hotkeys.Error.Screenshot">Invalid Screenshot OCR hotkey. Use Modifier+Key (e.g. Alt+S, Ctrl+Shift+S).</x:String>
+  <x:String x:Key="Hotkeys.Error.Duplicate">Each global hotkey must be unique.</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">Scene Prompts</x:String>

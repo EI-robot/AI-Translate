@@ -36,12 +36,7 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
             new LanguageOption(LocalizationService.EnglishUnitedStates, "English (en-US)")
         ];
 
-        ThemeModeOptions =
-        [
-            new ThemeModeOption("System", "System"),
-            new ThemeModeOption("Light", "Light"),
-            new ThemeModeOption("Dark", "Dark")
-        ];
+        ThemeModeOptions = new ObservableCollection<ThemeModeOption>();
 
         AutoFlipLanguageOptions =
         [
@@ -59,23 +54,23 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
             new LanguageOption(LanguageCode.Arabic, "العربية")
         ];
 
-        TtsModeOptions =
-        [
-            new TtsModeOption(TtsMode.SystemOffline, "System Offline TTS"),
-            new TtsModeOption(TtsMode.LlmApi, "LLM API TTS")
-        ];
+        TtsModeOptions = new ObservableCollection<TtsModeOption>();
 
         TtsProviderOptions = new ObservableCollection<ProviderChoiceOption>();
 
         _isInitializing = true;
         try
         {
+            PopulateLocalizedOptions();
+
             var config = _appState.Config;
             _uiLanguage = LocalizationService.NormalizeLanguageCode(config.UiLanguage);
             _selectedUiLanguageOption = FindUiLanguageOption(_uiLanguage);
 
             _themeMode = JsonConfigStore.NormalizeThemeMode(config.ThemeMode);
             _selectedThemeModeOption = FindThemeModeOption(_themeMode);
+
+            _autoTranslate = config.AutoTranslate;
 
             _primaryLanguage = NormalizeNonAutoLanguage(config.PrimaryLanguage, LanguageCode.ChineseSimplified);
             _selectedPrimaryLanguageOption = FindAutoFlipOption(_primaryLanguage);
@@ -96,15 +91,16 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
         }
 
         _appState.ConfigChanged += OnAppConfigChanged;
+        _localization.LanguageChanged += OnLanguageChanged;
     }
 
     public IReadOnlyList<LanguageOption> UiLanguageOptions { get; }
 
-    public IReadOnlyList<ThemeModeOption> ThemeModeOptions { get; }
+    public ObservableCollection<ThemeModeOption> ThemeModeOptions { get; }
 
     public IReadOnlyList<LanguageOption> AutoFlipLanguageOptions { get; }
 
-    public IReadOnlyList<TtsModeOption> TtsModeOptions { get; }
+    public ObservableCollection<TtsModeOption> TtsModeOptions { get; }
 
     public ObservableCollection<ProviderChoiceOption> TtsProviderOptions { get; }
 
@@ -119,6 +115,9 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
 
     [ObservableProperty]
     private ThemeModeOption _selectedThemeModeOption;
+
+    [ObservableProperty]
+    private bool _autoTranslate;
 
     [ObservableProperty]
     private string _primaryLanguage;
@@ -209,6 +208,16 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
         {
             ThemeMode = value.Value;
         }
+    }
+
+    partial void OnAutoTranslateChanged(bool value)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+
+        _appState.Config.AutoTranslate = value;
     }
 
     partial void OnPrimaryLanguageChanged(string value)
@@ -329,12 +338,49 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
         var config = _appState.Config;
         config.UiLanguage = LocalizationService.NormalizeLanguageCode(UiLanguage);
         config.ThemeMode = JsonConfigStore.NormalizeThemeMode(ThemeMode);
+        config.AutoTranslate = AutoTranslate;
         config.PrimaryLanguage = NormalizeNonAutoLanguage(PrimaryLanguage, LanguageCode.ChineseSimplified);
         config.SecondaryLanguage = NormalizeNonAutoLanguage(SecondaryLanguage, LanguageCode.English);
         config.TtsMode = TtsMode;
         config.TtsProviderId = string.IsNullOrWhiteSpace(TtsProviderId) ? null : TtsProviderId.Trim();
 
         await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private void OnLanguageChanged(object? sender, string language)
+    {
+        _uiDispatcher.Post(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            var wasInitializing = _isInitializing;
+            _isInitializing = true;
+            try
+            {
+                PopulateLocalizedOptions();
+                SelectedThemeModeOption = FindThemeModeOption(ThemeMode);
+                SelectedTtsModeOption = FindTtsModeOption(TtsMode);
+            }
+            finally
+            {
+                _isInitializing = wasInitializing;
+            }
+        });
+    }
+
+    private void PopulateLocalizedOptions()
+    {
+        ThemeModeOptions.Clear();
+        ThemeModeOptions.Add(new ThemeModeOption("System", _localization.GetString("General.Theme.System")));
+        ThemeModeOptions.Add(new ThemeModeOption("Light", _localization.GetString("General.Theme.Light")));
+        ThemeModeOptions.Add(new ThemeModeOption("Dark", _localization.GetString("General.Theme.Dark")));
+
+        TtsModeOptions.Clear();
+        TtsModeOptions.Add(new TtsModeOption(TtsMode.SystemOffline, _localization.GetString("General.TtsMode.SystemOffline")));
+        TtsModeOptions.Add(new TtsModeOption(TtsMode.LlmApi, _localization.GetString("General.TtsMode.LlmApi")));
     }
 
     private void OnAppConfigChanged(object? sender, AppConfig config)
@@ -396,5 +442,6 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject, IDispos
 
         _disposed = true;
         _appState.ConfigChanged -= OnAppConfigChanged;
+        _localization.LanguageChanged -= OnLanguageChanged;
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AITranslate.Core.Models;
 using AITranslate.Core.Platform;
 using AITranslate.LLM;
@@ -15,6 +16,11 @@ public sealed partial class TranslationCardViewModel : ObservableObject
     private readonly IPlatformTtsService _ttsService;
     private readonly ITtsOrchestrator? _ttsOrchestrator;
     private readonly Func<TranslationCardViewModel, Task> _retryHandler;
+    private readonly TimeSpan _copyFeedbackDuration;
+    private readonly IUiDispatcher _uiDispatcher;
+
+    private CancellationTokenSource? _copyFeedbackCts;
+    private bool _isReasoningTimerFrozen;
 
     public TranslationCardViewModel(
         string providerId,
@@ -26,7 +32,9 @@ public sealed partial class TranslationCardViewModel : ObservableObject
         IPlatformTtsService ttsService,
         Func<TranslationCardViewModel, Task> retryHandler,
         string targetLanguage = LanguageCode.Auto,
-        ITtsOrchestrator? ttsOrchestrator = null)
+        ITtsOrchestrator? ttsOrchestrator = null,
+        TimeSpan? copyFeedbackDuration = null,
+        IUiDispatcher? uiDispatcher = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -41,6 +49,10 @@ public sealed partial class TranslationCardViewModel : ObservableObject
         _ttsService = ttsService ?? throw new ArgumentNullException(nameof(ttsService));
         _ttsOrchestrator = ttsOrchestrator;
         _retryHandler = retryHandler ?? throw new ArgumentNullException(nameof(retryHandler));
+        _copyFeedbackDuration = copyFeedbackDuration is { TotalMilliseconds: > 0 } duration
+            ? duration
+            : TimeSpan.FromMilliseconds(1500);
+        _uiDispatcher = uiDispatcher ?? new InlineUiDispatcher();
 
         var (colorHex, glyph) = ResolveBrandStyle(presetId, displayName);
         BrandColorHex = colorHex;
@@ -87,6 +99,11 @@ public sealed partial class TranslationCardViewModel : ObservableObject
     private long _elapsedMs;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReasoningDurationLabel))]
+    [NotifyPropertyChangedFor(nameof(HasReasoningDuration))]
+    private long _reasoningElapsedMs;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MetricsSummary))]
     [NotifyPropertyChangedFor(nameof(HasMetrics))]
     private LlmUsage? _usage;
@@ -123,6 +140,13 @@ public sealed partial class TranslationCardViewModel : ObservableObject
 
     public string ReasoningChevron => IsReasoningExpanded ? "▾" : "▸";
 
+    public string ReasoningDurationLabel =>
+        ReasoningElapsedMs >= 100
+            ? $"{(ReasoningElapsedMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)}s"
+            : string.Empty;
+
+    public bool HasReasoningDuration => !string.IsNullOrEmpty(ReasoningDurationLabel);
+
     public string MetricsSummary
     {
         get
@@ -155,9 +179,37 @@ public sealed partial class TranslationCardViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(update);
 
+        var nextContent = update.ContentText ?? string.Empty;
+        var nextReasoning = update.ReasoningText ?? string.Empty;
+        var hasNextContent = !string.IsNullOrEmpty(nextContent);
+        var hasNextReasoning = !string.IsNullOrWhiteSpace(nextReasoning);
+        var isTerminal = update.Status is ProviderTranslationStatus.Completed
+            or ProviderTranslationStatus.Failed
+            or ProviderTranslationStatus.Cancelled;
+
+        if (!_isReasoningTimerFrozen)
+        {
+            if (hasNextReasoning && !hasNextContent && !isTerminal)
+            {
+                if (update.ElapsedMs > ReasoningElapsedMs)
+                {
+                    ReasoningElapsedMs = update.ElapsedMs;
+                }
+            }
+            else if (hasNextContent || isTerminal)
+            {
+                if (hasNextReasoning && ReasoningElapsedMs == 0 && update.ElapsedMs > 0)
+                {
+                    ReasoningElapsedMs = update.ElapsedMs;
+                }
+
+                _isReasoningTimerFrozen = true;
+            }
+        }
+
         Status = update.Status;
-        ContentText = update.ContentText ?? string.Empty;
-        ReasoningText = update.ReasoningText ?? string.Empty;
+        ContentText = nextContent;
+        ReasoningText = nextReasoning;
         ElapsedMs = update.ElapsedMs;
         Usage = update.Usage;
         ErrorMessage = update.ErrorMessage;
@@ -165,11 +217,14 @@ public sealed partial class TranslationCardViewModel : ObservableObject
 
     public void ResetForRetry(string targetLanguage)
     {
+        CancelCopyFeedbackTimer();
+        _isReasoningTimerFrozen = false;
         TargetLanguage = targetLanguage;
         Status = ProviderTranslationStatus.Pending;
         ContentText = string.Empty;
         ReasoningText = string.Empty;
         ElapsedMs = 0;
+        ReasoningElapsedMs = 0;
         Usage = null;
         ErrorMessage = null;
         JustCopied = false;
@@ -186,7 +241,57 @@ public sealed partial class TranslationCardViewModel : ObservableObject
         }
 
         await _clipboardService.SetTextAsync(pureText, cancellationToken);
-        JustCopied = true;
+
+        var cts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _copyFeedbackCts, cts);
+        CancelAndDispose(previous);
+
+        _uiDispatcher.Post(() => JustCopied = true);
+        _ = ResetJustCopiedAfterDelayAsync(cts);
+    }
+
+    private async Task ResetJustCopiedAfterDelayAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(_copyFeedbackDuration, cts.Token).ConfigureAwait(false);
+            if (!cts.IsCancellationRequested)
+            {
+                _uiDispatcher.Post(() => JustCopied = false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled by a subsequent copy or card retry.
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _copyFeedbackCts, null, cts);
+            cts.Dispose();
+        }
+    }
+
+    private void CancelCopyFeedbackTimer()
+    {
+        var previous = Interlocked.Exchange(ref _copyFeedbackCts, null);
+        CancelAndDispose(previous);
+    }
+
+    private static void CancelAndDispose(CancellationTokenSource? cts)
+    {
+        if (cts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed by completing task.
+        }
     }
 
     [RelayCommand]
