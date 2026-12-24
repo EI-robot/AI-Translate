@@ -507,6 +507,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    public void RestoreFromHistory(AITranslate.Core.History.HistoryRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        _uiDispatcher.Post(() =>
+        {
+            SourceLanguage = string.IsNullOrWhiteSpace(record.SourceLang)
+                ? LanguageCode.Auto
+                : LanguageCode.Normalize(record.SourceLang);
+            TargetLanguage = string.IsNullOrWhiteSpace(record.TargetLang)
+                ? LanguageCode.Auto
+                : LanguageCode.Normalize(record.TargetLang);
+            SourceText = record.SourceText;
+
+            if (!string.IsNullOrWhiteSpace(record.SceneId)
+                && Scenes.Any(s => string.Equals(s.Id, record.SceneId, StringComparison.OrdinalIgnoreCase)))
+            {
+                SelectedSceneId = record.SceneId;
+            }
+            else if (!string.IsNullOrWhiteSpace(SourceText))
+            {
+                ActiveTranslationTask = TranslateCommand.ExecuteAsync(null);
+            }
+        });
+    }
+
     private void OnAppConfigChanged(object? sender, AppConfig updatedConfig)
     {
         _uiDispatcher.Post(() =>

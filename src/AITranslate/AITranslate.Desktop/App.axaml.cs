@@ -9,6 +9,7 @@ namespace AITranslate.Desktop;
 public sealed partial class App : Application
 {
     private SettingsWindow? _settingsWindow;
+    private HistoryWindow? _historyWindow;
 
     public DesktopServiceContainer? Services { get; private set; }
 
@@ -75,12 +76,15 @@ public sealed partial class App : Application
     private Window CreateMainWindow(DesktopServiceContainer services)
     {
         var mainViewModel = services.CreateMainWindowViewModel();
-        mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
-
-        return new MainWindow
+        var mainWindow = new MainWindow
         {
             DataContext = mainViewModel
         };
+
+        mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
+        mainViewModel.OpenHistoryRequested += (_, _) => ShowOrActivateHistoryWindow(services, mainViewModel, mainWindow);
+
+        return mainWindow;
     }
 
     private void ShowOrActivateSettingsWindow(DesktopServiceContainer services)
@@ -104,5 +108,47 @@ public sealed partial class App : Application
         settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow = settingsWindow;
         settingsWindow.Show();
+    }
+
+    private void ShowOrActivateHistoryWindow(
+        DesktopServiceContainer services,
+        AITranslate.UI.ViewModels.MainWindowViewModel mainViewModel,
+        Window mainWindow)
+    {
+        if (_historyWindow is not null)
+        {
+            if (_historyWindow.WindowState == WindowState.Minimized)
+            {
+                _historyWindow.WindowState = WindowState.Normal;
+            }
+
+            _historyWindow.Activate();
+            if (_historyWindow.DataContext is AITranslate.UI.ViewModels.HistoryViewModel existingVm)
+            {
+                _ = existingVm.LoadCommand.ExecuteAsync(null);
+            }
+
+            return;
+        }
+
+        var historyViewModel = services.CreateHistoryViewModel(record =>
+        {
+            mainViewModel.RestoreFromHistory(record);
+            if (mainWindow.WindowState == WindowState.Minimized)
+            {
+                mainWindow.WindowState = WindowState.Normal;
+            }
+
+            mainWindow.Activate();
+        });
+
+        var historyWindow = new HistoryWindow
+        {
+            DataContext = historyViewModel
+        };
+
+        historyWindow.Closed += (_, _) => _historyWindow = null;
+        _historyWindow = historyWindow;
+        historyWindow.Show();
     }
 }

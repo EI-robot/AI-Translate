@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AITranslate.UI.Views.Settings.HotkeysSettingsView"
+             Background="Transparent">
+  <UserControl.Styles>
+    <Style Selector="Border.kbd-chip">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusBadge}" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="Border.hotkey-row">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Border Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}"
+            Padding="20">
+      <StackPanel Spacing="16">
+        <!-- Header + M3 Badge -->
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0"
+                     Text="{DynamicResource General.Hotkeys}"
+                     FontSize="{DynamicResource BobFontSizeTitle}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource BobTextPrimary}"
+                     VerticalAlignment="Center" />
+          <Border Grid.Column="1"
+                  Background="{DynamicResource BobAccentBrush}"
+                  CornerRadius="{DynamicResource BobRadiusBadge}"
+                  Padding="10,4"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource Hotkeys.M3Badge}"
+                       FontSize="{DynamicResource BobFontSizeCaption}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobPillActiveFg}" />
+          </Border>
+        </Grid>
+
+        <!-- M3 Roadmap Notice -->
+        <Border Background="{DynamicResource BobSubtleBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusControl}"
+                Padding="14,10">
+          <TextBlock Text="{DynamicResource Hotkeys.M3Notice}"
+                     FontSize="{DynamicResource BobFontSizeBody}"
+                     Foreground="{DynamicResource BobTextSecondary}"
+                     TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Column Headers -->
+        <Grid ColumnDefinitions="*,Auto" Margin="6,2,6,0">
+          <TextBlock Grid.Column="0"
+                     Text="{DynamicResource Hotkeys.ActionHeader}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource BobTextSecondary}" />
+          <TextBlock Grid.Column="1"
+                     Text="{DynamicResource Hotkeys.ShortcutHeader}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource BobTextSecondary}" />
+        </Grid>
+
+        <!-- Planned Global Shortcuts -->
+        <StackPanel Spacing="10">
+          <Border Classes="hotkey-row">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{DynamicResource General.Hotkey.TranslateSelection}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="kbd-chip">
+                <TextBlock Text="Alt + D  /  ⌘ + Shift + D"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobTextPrimary}" />
+              </Border>
+            </Grid>
+          </Border>
+
+          <Border Classes="hotkey-row">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{DynamicResource General.Hotkey.ScreenshotOcr}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="kbd-chip">
+                <TextBlock Text="Alt + S  /  ⌘ + Shift + S"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobTextPrimary}" />
+              </Border>
+            </Grid>
+          </Border>
+
+          <Border Classes="hotkey-row">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{DynamicResource General.Hotkey.ToggleWindow}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="kbd-chip">
+                <TextBlock Text="Alt + A  /  ⌘ + Shift + A"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobTextPrimary}" />
+              </Border>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

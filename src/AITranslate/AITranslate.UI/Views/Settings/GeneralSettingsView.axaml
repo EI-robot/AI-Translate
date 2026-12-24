@@ -1,0 +1,182 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             x:Class="AITranslate.UI.Views.Settings.GeneralSettingsView"
+             x:DataType="vm:GeneralSettingsViewModel"
+             Background="Transparent">
+  <UserControl.Styles>
+    <Style Selector="Border.settings-card">
+      <Setter Property="Background" Value="{DynamicResource BobCardBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusCard}" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="TextBlock.section-title">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeSubtitle}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+    <Style Selector="TextBlock.field-label">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeBody}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.hint-text">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="12">
+      <!-- Appearance & Interface Language -->
+      <Border Classes="settings-card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="section-title"
+                     Text="{DynamicResource General.Title}" />
+
+          <Grid ColumnDefinitions="*,220">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.UiLanguage}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding UiLanguageOptions}"
+                      SelectedItem="{Binding SelectedUiLanguageOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LanguageOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,220">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.Theme}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding ThemeModeOptions}"
+                      SelectedItem="{Binding SelectedThemeModeOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ThemeModeOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Auto-Flip Language Pair -->
+      <Border Classes="settings-card">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="section-title"
+                       Text="{DynamicResource General.AutoFlipSection}" />
+            <TextBlock Classes="hint-text"
+                       Text="{DynamicResource General.AutoFlipHint}" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,220">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.PrimaryLanguage}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding AutoFlipLanguageOptions}"
+                      SelectedItem="{Binding SelectedPrimaryLanguageOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LanguageOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,220">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.SecondaryLanguage}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding AutoFlipLanguageOptions}"
+                      SelectedItem="{Binding SelectedSecondaryLanguageOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LanguageOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Text-to-Speech -->
+      <Border Classes="settings-card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="section-title"
+                     Text="{DynamicResource General.TtsMode}" />
+
+          <Grid ColumnDefinitions="*,220">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.TtsMode}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding TtsModeOptions}"
+                      SelectedItem="{Binding SelectedTtsModeOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TtsModeOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,220"
+                IsVisible="{Binding IsLlmTtsMode}">
+            <TextBlock Grid.Column="0"
+                       Classes="field-label"
+                       Text="{DynamicResource General.TtsProvider}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding TtsProviderOptions}"
+                      SelectedItem="{Binding SelectedTtsProviderOption, Mode=TwoWay}"
+                      PlaceholderText="{DynamicResource General.TtsProviderPlaceholder}"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProviderChoiceOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Save Button -->
+      <StackPanel Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Margin="0,4,0,0">
+        <Button Command="{Binding SaveCommand}"
+                Content="{DynamicResource Common.Save}"
+                Background="{DynamicResource BobAccentBrush}"
+                Foreground="{DynamicResource BobPillActiveFg}"
+                FontSize="{DynamicResource BobFontSizeBody}"
+                FontWeight="SemiBold"
+                CornerRadius="{DynamicResource BobRadiusControl}"
+                Padding="20,8"
+                Cursor="Hand" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

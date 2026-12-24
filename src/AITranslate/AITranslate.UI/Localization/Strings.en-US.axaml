@@ -118,23 +118,37 @@
   <x:String x:Key="General.Theme.System">Follow System</x:String>
   <x:String x:Key="General.Theme.Light">Light</x:String>
   <x:String x:Key="General.Theme.Dark">Dark</x:String>
+  <x:String x:Key="General.AutoFlipSection">Auto-Flip Languages</x:String>
+  <x:String x:Key="General.AutoFlipHint">When target is Auto, text in your Primary Language translates to Secondary Language, and vice versa.</x:String>
   <x:String x:Key="General.PrimaryLanguage">Primary Language</x:String>
   <x:String x:Key="General.SecondaryLanguage">Secondary Language</x:String>
   <x:String x:Key="General.TtsMode">Text-to-Speech Mode</x:String>
   <x:String x:Key="General.TtsMode.SystemOffline">System Offline TTS</x:String>
   <x:String x:Key="General.TtsMode.CloudLlm">Cloud AI TTS</x:String>
   <x:String x:Key="General.TtsMode.Disabled">Disabled</x:String>
+  <x:String x:Key="General.TtsProvider">TTS Provider</x:String>
+  <x:String x:Key="General.TtsProviderPlaceholder">Select an LLM provider for TTS</x:String>
   <x:String x:Key="General.Hotkeys">Global Hotkeys</x:String>
   <x:String x:Key="General.Hotkey.TranslateSelection">Translate Selection</x:String>
   <x:String x:Key="General.Hotkey.ScreenshotOcr">Screenshot OCR</x:String>
   <x:String x:Key="General.Hotkey.ToggleWindow">Show / Hide Window</x:String>
+  <x:String x:Key="Hotkeys.M3Badge">Milestone 3</x:String>
+  <x:String x:Key="Hotkeys.M3Notice">Preview of planned desktop global shortcuts. OS-native global hotkey registration and custom recording for Windows, macOS, and Linux will land in Milestone 3.</x:String>
+  <x:String x:Key="Hotkeys.ActionHeader">Action</x:String>
+  <x:String x:Key="Hotkeys.ShortcutHeader">Planned Shortcut</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">Scene Prompts</x:String>
   <x:String x:Key="Scenes.AddScene">Add Scene</x:String>
   <x:String x:Key="Scenes.NameLabel">Scene Name</x:String>
+  <x:String x:Key="Scenes.DescriptionLabel">Description</x:String>
   <x:String x:Key="Scenes.PromptLabel">System Prompt Template</x:String>
+  <x:String x:Key="Scenes.PromptHint">Variables: $source (source lang), $target (target lang), $content (input text)</x:String>
   <x:String x:Key="Scenes.DefaultBadge">Default</x:String>
+  <x:String x:Key="Scenes.BuiltInBadge">Built-in</x:String>
+  <x:String x:Key="Scenes.SetDefault">Set as Default</x:String>
+  <x:String x:Key="Scenes.ResetDefaults">Reset Built-in Defaults</x:String>
+  <x:String x:Key="Scenes.SelectHint">Select a scene on the left to edit.</x:String>
   <x:String x:Key="Scenes.EmptyHint">No custom scene prompts configured yet.</x:String>
 
   <!-- Glossary -->
@@ -151,13 +165,17 @@
   <x:String x:Key="History.ClearAll">Clear All</x:String>
   <x:String x:Key="History.EmptyHint">No translation history yet.</x:String>
   <x:String x:Key="History.RecordCount">{0} records</x:String>
+  <x:String x:Key="History.Restore">Restore</x:String>
+  <x:String x:Key="History.RestoreHint">Click Restore to load source text and languages back into the main window</x:String>
 
   <!-- About & Tribute -->
   <x:String x:Key="About.Title">About AI-Translate</x:String>
   <x:String x:Key="About.Tagline">Cross-platform native LLM desktop translator</x:String>
   <x:String x:Key="About.Version">Version</x:String>
+  <x:String x:Key="About.VersionValue">v0.1.0-m2</x:String>
   <x:String x:Key="About.License">License</x:String>
   <x:String x:Key="About.LicenseText">Open-sourced under the MIT License, preserving the original project copyright notice.</x:String>
+  <x:String x:Key="About.AcknowledgmentsHeader">致谢原作者 / Acknowledgments</x:String>
   <x:String x:Key="About.TributeTitle">Acknowledgments &amp; Tribute</x:String>
   <x:String x:Key="About.TributeBody">AI-Translate is built with deep gratitude and tribute to zggsong and the STranslate project. Thank you to zggsong and the STranslate community for pioneering a clean, fast desktop translation experience.</x:String>
   <x:String x:Key="About.OriginalAuthor">Original Author: zggsong</x:String>

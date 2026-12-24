@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             xmlns:models="using:AITranslate.Core.Models"
+             x:Name="RootView"
+             x:Class="AITranslate.UI.Views.Settings.GlossarySettingsView"
+             x:DataType="vm:GlossarySettingsViewModel"
+             Background="Transparent">
+  <UserControl.Styles>
+    <Style Selector="Button.danger-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,12,*">
+    <!-- Add New Term Card -->
+    <Border Grid.Row="0"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}"
+            Padding="16">
+      <StackPanel Spacing="10">
+        <TextBlock Text="{DynamicResource Glossary.Title}"
+                   FontSize="{DynamicResource BobFontSizeSubtitle}"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource BobTextPrimary}" />
+
+        <Grid ColumnDefinitions="*,8,*,8,*,8,Auto">
+          <TextBox Grid.Column="0"
+                   Text="{Binding NewSourceTerm, Mode=TwoWay}"
+                   Watermark="{DynamicResource Glossary.SourceTerm}"
+                   CornerRadius="{DynamicResource BobRadiusControl}" />
+          <TextBox Grid.Column="2"
+                   Text="{Binding NewTargetTerm, Mode=TwoWay}"
+                   Watermark="{DynamicResource Glossary.TargetTerm}"
+                   CornerRadius="{DynamicResource BobRadiusControl}" />
+          <TextBox Grid.Column="4"
+                   Text="{Binding NewNote, Mode=TwoWay}"
+                   Watermark="{DynamicResource Glossary.Note}"
+                   CornerRadius="{DynamicResource BobRadiusControl}" />
+          <Button Grid.Column="6"
+                  Command="{Binding AddEntryCommand}"
+                  Content="{DynamicResource Glossary.AddEntry}"
+                  Background="{DynamicResource BobAccentBrush}"
+                  Foreground="{DynamicResource BobPillActiveFg}"
+                  FontSize="{DynamicResource BobFontSizeCaption}"
+                  FontWeight="SemiBold"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="14,7"
+                  Cursor="Hand" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Entries List -->
+    <Border Grid.Row="2"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}"
+            Padding="12">
+      <Grid>
+        <TextBlock IsVisible="{Binding !HasEntries}"
+                   Text="{DynamicResource Glossary.EmptyHint}"
+                   FontSize="{DynamicResource BobFontSizeBody}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap" />
+
+        <ScrollViewer IsVisible="{Binding HasEntries}"
+                      VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Entries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:GlossaryEntry">
+                <Border Background="{DynamicResource BobSubtleBg}"
+                        BorderBrush="{DynamicResource BobBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource BobRadiusControl}"
+                        Padding="12,8"
+                        Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="*,Auto,*,12,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding SourceTerm}"
+                               FontSize="{DynamicResource BobFontSizeBody}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BobTextPrimary}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1"
+                               Text="→"
+                               Margin="10,0"
+                               Foreground="{DynamicResource BobTextSecondary}"
+                               VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Spacing="2">
+                      <TextBlock Text="{Binding TargetTerm}"
+                                 FontSize="{DynamicResource BobFontSizeBody}"
+                                 Foreground="{DynamicResource BobTextPrimary}"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Note}"
+                                 IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                 FontSize="{DynamicResource BobFontSizeCaption}"
+                                 Foreground="{DynamicResource BobTextSecondary}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="4"
+                            Classes="danger-btn"
+                            Content="{DynamicResource Common.Delete}"
+                            Command="{Binding #RootView.((vm:GlossarySettingsViewModel)DataContext).DeleteEntryCommand}"
+                            CommandParameter="{Binding}"
+                            VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

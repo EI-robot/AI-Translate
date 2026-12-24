@@ -118,23 +118,37 @@
   <x:String x:Key="General.Theme.System">跟随系统</x:String>
   <x:String x:Key="General.Theme.Light">浅色</x:String>
   <x:String x:Key="General.Theme.Dark">深色</x:String>
+  <x:String x:Key="General.AutoFlipSection">自动互译语言</x:String>
+  <x:String x:Key="General.AutoFlipHint">当目标语言为「自动」时，检测到首选语言将自动译为第二语言，反之亦然。</x:String>
   <x:String x:Key="General.PrimaryLanguage">首选语言</x:String>
   <x:String x:Key="General.SecondaryLanguage">第二语言</x:String>
   <x:String x:Key="General.TtsMode">语音朗读模式</x:String>
   <x:String x:Key="General.TtsMode.SystemOffline">系统离线语音</x:String>
   <x:String x:Key="General.TtsMode.CloudLlm">云端 AI 语音</x:String>
   <x:String x:Key="General.TtsMode.Disabled">关闭朗读</x:String>
+  <x:String x:Key="General.TtsProvider">语音合成服务商</x:String>
+  <x:String x:Key="General.TtsProviderPlaceholder">选择用于朗读的 LLM 服务商</x:String>
   <x:String x:Key="General.Hotkeys">全局快捷键</x:String>
   <x:String x:Key="General.Hotkey.TranslateSelection">划词翻译</x:String>
   <x:String x:Key="General.Hotkey.ScreenshotOcr">截图翻译</x:String>
   <x:String x:Key="General.Hotkey.ToggleWindow">显示/隐藏主窗口</x:String>
+  <x:String x:Key="Hotkeys.M3Badge">Milestone 3</x:String>
+  <x:String x:Key="Hotkeys.M3Notice">以下为桌面端全局快捷键默认方案预览。Windows / macOS / Linux 原生全局热键注册与自定义录制将在 Milestone 3 中正式上线。</x:String>
+  <x:String x:Key="Hotkeys.ActionHeader">功能动作</x:String>
+  <x:String x:Key="Hotkeys.ShortcutHeader">规划快捷键</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">场景提示词</x:String>
   <x:String x:Key="Scenes.AddScene">新增场景</x:String>
   <x:String x:Key="Scenes.NameLabel">场景名称</x:String>
+  <x:String x:Key="Scenes.DescriptionLabel">场景说明</x:String>
   <x:String x:Key="Scenes.PromptLabel">系统提示词模板</x:String>
+  <x:String x:Key="Scenes.PromptHint">支持变量：$source（源语言）、$target（目标语言）、$content（原文）</x:String>
   <x:String x:Key="Scenes.DefaultBadge">默认</x:String>
+  <x:String x:Key="Scenes.BuiltInBadge">内置</x:String>
+  <x:String x:Key="Scenes.SetDefault">设为默认</x:String>
+  <x:String x:Key="Scenes.ResetDefaults">恢复内置默认</x:String>
+  <x:String x:Key="Scenes.SelectHint">请在左侧选择一个场景进行编辑。</x:String>
   <x:String x:Key="Scenes.EmptyHint">暂无自定义场景提示词。</x:String>
 
   <!-- Glossary -->
@@ -151,13 +165,17 @@
   <x:String x:Key="History.ClearAll">清空历史</x:String>
   <x:String x:Key="History.EmptyHint">暂无翻译历史记录。</x:String>
   <x:String x:Key="History.RecordCount">共 {0} 条记录</x:String>
+  <x:String x:Key="History.Restore">恢复</x:String>
+  <x:String x:Key="History.RestoreHint">点击「恢复」可将原文与语言配置加载回主窗口</x:String>
 
   <!-- About & Tribute -->
   <x:String x:Key="About.Title">关于 AI-Translate</x:String>
   <x:String x:Key="About.Tagline">跨平台原生 LLM 桌面翻译工具</x:String>
   <x:String x:Key="About.Version">版本</x:String>
+  <x:String x:Key="About.VersionValue">v0.1.0-m2</x:String>
   <x:String x:Key="About.License">开源协议</x:String>
   <x:String x:Key="About.LicenseText">基于 MIT 协议开源，保留原项目完整版权声明。</x:String>
+  <x:String x:Key="About.AcknowledgmentsHeader">致谢原作者 / Acknowledgments</x:String>
   <x:String x:Key="About.TributeTitle">致谢与传承</x:String>
   <x:String x:Key="About.TributeBody">AI-Translate 诞生于对 zggsong 创作的 STranslate 项目的深切敬意。感谢 zggsong 与 STranslate 社区在桌面翻译体验上的开创性工作。</x:String>
   <x:String x:Key="About.OriginalAuthor">原作者：zggsong</x:String>

@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AITranslate.UI.Views.Settings.AboutSettingsView"
+             Background="Transparent">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="14">
+      <!-- App Identity & Version Card -->
+      <Border Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="22,20">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Grid.Column="0"
+                    Width="44"
+                    Height="44"
+                    CornerRadius="12"
+                    Background="{DynamicResource BobAccentBrush}"
+                    Margin="0,0,14,0"
+                    VerticalAlignment="Center">
+              <TextBlock Text="AI"
+                         FontSize="{DynamicResource BobFontSizeTitle}"
+                         FontWeight="Bold"
+                         Foreground="{DynamicResource BobPillActiveFg}"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{DynamicResource App.Title}"
+                           FontSize="{DynamicResource BobFontSizeHeading}"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource BobTextPrimary}" />
+                <Border Background="{DynamicResource BobSubtleBg}"
+                        BorderBrush="{DynamicResource BobBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource BobRadiusBadge}"
+                        Padding="8,2"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource About.VersionValue}"
+                             FontSize="{DynamicResource BobFontSizeCaption}"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource BobTextSecondary}" />
+                </Border>
+              </StackPanel>
+              <TextBlock Text="{DynamicResource About.Tagline}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         Foreground="{DynamicResource BobTextSecondary}" />
+            </StackPanel>
+          </Grid>
+
+          <!-- License Summary -->
+          <Border Background="{DynamicResource BobSubtleBg}"
+                  BorderBrush="{DynamicResource BobBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="14,10"
+                  Margin="0,4,0,0">
+            <StackPanel Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{DynamicResource About.License}"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobTextPrimary}" />
+                <TextBlock Text="· MIT License"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobAccentBrush}" />
+              </StackPanel>
+              <TextBlock Text="{DynamicResource About.LicenseText}"
+                         FontSize="{DynamicResource BobFontSizeCaption}"
+                         Foreground="{DynamicResource BobTextSecondary}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Dedicated Tribute Card: 致谢原作者 / Acknowledgments -->
+      <Border Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobAccentBrush}"
+              BorderThickness="1.5"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="22,18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{DynamicResource About.AcknowledgmentsHeader}"
+                     FontSize="{DynamicResource BobFontSizeTitle}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource BobAccentBrush}" />
+
+          <TextBlock Text="{DynamicResource About.TributeBody}"
+                     FontSize="{DynamicResource BobFontSizeBody}"
+                     Foreground="{DynamicResource BobTextPrimary}"
+                     TextWrapping="Wrap"
+                     LineHeight="21" />
+
+          <Border Background="{DynamicResource BobSubtleBg}"
+                  BorderBrush="{DynamicResource BobBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="14,10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{DynamicResource About.OriginalAuthor}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource BobTextPrimary}" />
+              <TextBlock Text="{DynamicResource About.OriginalProject}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         Foreground="{DynamicResource BobTextPrimary}" />
+              <SelectableTextBlock Text="{DynamicResource About.RepositoryUrl}"
+                                   FontSize="{DynamicResource BobFontSizeCaption}"
+                                   Foreground="{DynamicResource BobAccentBrush}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

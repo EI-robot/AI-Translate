@@ -1,0 +1,168 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AITranslate.UI.ViewModels"
+        x:Name="RootWindow"
+        x:Class="AITranslate.UI.Views.HistoryWindow"
+        x:DataType="vm:HistoryViewModel"
+        Title="{DynamicResource History.Title}"
+        Width="660"
+        Height="560"
+        MinWidth="520"
+        MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BobWindowBg}">
+  <Window.Styles>
+    <Style Selector="Button.subtle-btn">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.danger-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </Window.Styles>
+
+  <Border Padding="16"
+          Background="{DynamicResource BobWindowBg}">
+    <Grid RowDefinitions="Auto,10,*,Auto">
+      <!-- Top Search Bar & Clear All -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="12">
+        <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+          <TextBox Grid.Column="0"
+                   x:Name="SearchBox"
+                   Text="{Binding SearchKeyword, Mode=TwoWay}"
+                   Watermark="{DynamicResource History.SearchPlaceholder}"
+                   CornerRadius="{DynamicResource BobRadiusControl}"
+                   KeyDown="OnSearchBoxKeyDown" />
+          <Button Grid.Column="2"
+                  Classes="subtle-btn"
+                  Command="{Binding SearchCommand}"
+                  Content="{DynamicResource Common.Search}" />
+          <Button Grid.Column="4"
+                  Classes="danger-btn"
+                  Command="{Binding ClearAllCommand}"
+                  IsEnabled="{Binding HasRecords}"
+                  Content="{DynamicResource History.ClearAll}" />
+        </Grid>
+      </Border>
+
+      <!-- History List -->
+      <Border Grid.Row="2"
+              Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="10">
+        <Grid>
+          <TextBlock IsVisible="{Binding !HasRecords}"
+                     Text="{DynamicResource History.EmptyHint}"
+                     FontSize="{DynamicResource BobFontSizeBody}"
+                     Foreground="{DynamicResource BobTextSecondary}"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+
+          <ScrollViewer IsVisible="{Binding HasRecords}"
+                        VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Records}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HistoryItemViewModel">
+                  <Border Background="{DynamicResource BobSubtleBg}"
+                          BorderBrush="{DynamicResource BobBorderBrush}"
+                          BorderThickness="1"
+                          CornerRadius="{DynamicResource BobRadiusControl}"
+                          Padding="12,10"
+                          Margin="0,0,0,8">
+                    <Grid RowDefinitions="Auto,6,Auto">
+                      <!-- Header Row: Language Pair + Time + Restore/Delete -->
+                      <Grid Grid.Row="0" ColumnDefinitions="Auto,8,Auto,*,Auto,6,Auto">
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource BobCardBg}"
+                                BorderBrush="{DynamicResource BobBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource BobRadiusBadge}"
+                                Padding="7,2"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding LanguagePairLabel}"
+                                     FontSize="{DynamicResource BobFontSizeCaption}"
+                                     FontWeight="SemiBold"
+                                     Foreground="{DynamicResource BobAccentBrush}" />
+                        </Border>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding FormattedTime}"
+                                   FontSize="{DynamicResource BobFontSizeCaption}"
+                                   Foreground="{DynamicResource BobTextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="4"
+                                Classes="subtle-btn"
+                                Padding="8,4"
+                                Content="{DynamicResource History.Restore}"
+                                Command="{Binding #RootWindow.((vm:HistoryViewModel)DataContext).RestoreRecordCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Grid.Column="6"
+                                Classes="danger-btn"
+                                Padding="8,4"
+                                Content="{DynamicResource Common.Delete}"
+                                Command="{Binding #RootWindow.((vm:HistoryViewModel)DataContext).DeleteRecordCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+
+                      <!-- Source + Result Preview -->
+                      <StackPanel Grid.Row="2" Spacing="4">
+                        <TextBlock Text="{Binding SourceText}"
+                                   FontSize="{DynamicResource BobFontSizeBody}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BobTextPrimary}"
+                                   TextWrapping="Wrap"
+                                   MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding PreviewResult}"
+                                   IsVisible="{Binding PreviewResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   FontSize="{DynamicResource BobFontSizeCaption}"
+                                   Foreground="{DynamicResource BobTextSecondary}"
+                                   TextWrapping="Wrap"
+                                   MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- Footer Hint & Count -->
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="4,8,4,0">
+        <TextBlock Grid.Column="0"
+                   Text="{DynamicResource History.RestoreHint}"
+                   FontSize="{DynamicResource BobFontSizeCaption}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1"
+                   Text="{Binding RecordCount}"
+                   FontSize="{DynamicResource BobFontSizeCaption}"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

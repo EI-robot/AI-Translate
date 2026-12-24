@@ -82,110 +82,35 @@
 
       <!-- Active Tab Content -->
       <Grid Grid.Row="2">
+        <!-- General Tab -->
+        <Grid IsVisible="{Binding IsGeneralTab}">
+          <settings:GeneralSettingsView DataContext="{Binding General}" />
+        </Grid>
+
         <!-- Models Tab (Option A: Left Provider List + Right Minimal Form) -->
         <Grid IsVisible="{Binding IsModelsTab}">
           <settings:ProvidersSettingsView DataContext="{Binding Providers}" />
         </Grid>
 
-        <!-- General Placeholder (Task 5) -->
-        <Border IsVisible="{Binding IsGeneralTab}"
-                Background="{DynamicResource BobCardBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusCard}"
-                Padding="24">
-          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{DynamicResource General.Title}"
-                       FontSize="{DynamicResource BobFontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobTextPrimary}"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
-                       FontSize="{DynamicResource BobFontSizeBody}"
-                       Foreground="{DynamicResource BobTextSecondary}"
-                       HorizontalAlignment="Center" />
-          </StackPanel>
-        </Border>
+        <!-- Scenes Tab -->
+        <Grid IsVisible="{Binding IsScenesTab}">
+          <settings:ScenesSettingsView DataContext="{Binding Scenes}" />
+        </Grid>
 
-        <!-- Scenes Placeholder (Task 5) -->
-        <Border IsVisible="{Binding IsScenesTab}"
-                Background="{DynamicResource BobCardBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusCard}"
-                Padding="24">
-          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{DynamicResource Scenes.Title}"
-                       FontSize="{DynamicResource BobFontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobTextPrimary}"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
-                       FontSize="{DynamicResource BobFontSizeBody}"
-                       Foreground="{DynamicResource BobTextSecondary}"
-                       HorizontalAlignment="Center" />
-          </StackPanel>
-        </Border>
+        <!-- Hotkeys Tab (M3 Preview) -->
+        <Grid IsVisible="{Binding IsHotkeysTab}">
+          <settings:HotkeysSettingsView />
+        </Grid>
 
-        <!-- Hotkeys Placeholder (Task 5) -->
-        <Border IsVisible="{Binding IsHotkeysTab}"
-                Background="{DynamicResource BobCardBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusCard}"
-                Padding="24">
-          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{DynamicResource General.Hotkeys}"
-                       FontSize="{DynamicResource BobFontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobTextPrimary}"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
-                       FontSize="{DynamicResource BobFontSizeBody}"
-                       Foreground="{DynamicResource BobTextSecondary}"
-                       HorizontalAlignment="Center" />
-          </StackPanel>
-        </Border>
+        <!-- Glossary Tab -->
+        <Grid IsVisible="{Binding IsGlossaryTab}">
+          <settings:GlossarySettingsView DataContext="{Binding Glossary}" />
+        </Grid>
 
-        <!-- Glossary Placeholder (Task 5) -->
-        <Border IsVisible="{Binding IsGlossaryTab}"
-                Background="{DynamicResource BobCardBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusCard}"
-                Padding="24">
-          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{DynamicResource Glossary.Title}"
-                       FontSize="{DynamicResource BobFontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobTextPrimary}"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
-                       FontSize="{DynamicResource BobFontSizeBody}"
-                       Foreground="{DynamicResource BobTextSecondary}"
-                       HorizontalAlignment="Center" />
-          </StackPanel>
-        </Border>
-
-        <!-- About Placeholder (Task 5) -->
-        <Border IsVisible="{Binding IsAboutTab}"
-                Background="{DynamicResource BobCardBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusCard}"
-                Padding="24">
-          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="{DynamicResource About.Title}"
-                       FontSize="{DynamicResource BobFontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobTextPrimary}"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
-                       FontSize="{DynamicResource BobFontSizeBody}"
-                       Foreground="{DynamicResource BobTextSecondary}"
-                       HorizontalAlignment="Center" />
-          </StackPanel>
-        </Border>
+        <!-- About & Tribute Tab -->
+        <Grid IsVisible="{Binding IsAboutTab}">
+          <settings:AboutSettingsView />
+        </Grid>
       </Grid>
     </Grid>
   </Border>

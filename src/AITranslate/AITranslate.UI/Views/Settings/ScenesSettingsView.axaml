@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             x:Name="RootView"
+             x:Class="AITranslate.UI.Views.Settings.ScenesSettingsView"
+             x:DataType="vm:ScenesSettingsViewModel"
+             Background="Transparent">
+  <UserControl.Styles>
+    <Style Selector="ListBox.scene-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="ListBox.scene-list ListBoxItem">
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.scene-list ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+    </Style>
+    <Style Selector="ListBox.scene-list ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+    </Style>
+    <Style Selector="Button.subtle-btn">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.danger-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="TextBlock.field-label">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="230,12,*">
+    <!-- Left Scene List -->
+    <Border Grid.Column="0"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}">
+      <Grid RowDefinitions="*,Auto">
+        <ListBox Grid.Row="0"
+                 Classes="scene-list"
+                 ItemsSource="{Binding Scenes}"
+                 SelectedItem="{Binding SelectedScene, Mode=TwoWay}"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SceneItemViewModel">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding Name}"
+                           FontSize="{DynamicResource BobFontSizeBody}"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource BobTextPrimary}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <Border Grid.Column="1"
+                        IsVisible="{Binding IsDefault}"
+                        Background="{DynamicResource BobAccentBrush}"
+                        CornerRadius="4"
+                        Padding="5,1"
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource Scenes.DefaultBadge}"
+                             FontSize="9"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource BobPillActiveFg}" />
+                </Border>
+                <Border Grid.Column="2"
+                        IsVisible="{Binding IsBuiltIn}"
+                        Background="{DynamicResource BobSubtleBg}"
+                        BorderBrush="{DynamicResource BobBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="5,1"
+                        Margin="4,0,0,0"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource Scenes.BuiltInBadge}"
+                             FontSize="9"
+                             Foreground="{DynamicResource BobTextSecondary}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Row="1"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,8">
+          <StackPanel Spacing="6">
+            <Button Command="{Binding AddSceneCommand}"
+                    Content="{DynamicResource Scenes.AddScene}"
+                    Classes="subtle-btn"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    FontWeight="Medium" />
+            <Button Command="{Binding ResetDefaultsCommand}"
+                    Content="{DynamicResource Scenes.ResetDefaults}"
+                    Classes="subtle-btn"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Right Scene Editor -->
+    <Border Grid.Column="2"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}"
+            Padding="18">
+      <Grid>
+        <TextBlock IsVisible="{Binding !HasSelectedScene}"
+                   Text="{DynamicResource Scenes.SelectHint}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   FontSize="{DynamicResource BobFontSizeBody}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+        <ScrollViewer IsVisible="{Binding HasSelectedScene}"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="14"
+                      DataContext="{Binding SelectedScene}"
+                      x:DataType="vm:SceneItemViewModel">
+            <!-- Header Actions -->
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding Name}"
+                         FontSize="{DynamicResource BobFontSizeTitle}"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="6">
+                <Button Classes="subtle-btn"
+                        IsVisible="{Binding !IsDefault}"
+                        Content="{DynamicResource Scenes.SetDefault}"
+                        Command="{Binding #RootView.((vm:ScenesSettingsViewModel)DataContext).SetDefaultSceneCommand}"
+                        CommandParameter="{Binding}" />
+                <Button Classes="danger-btn"
+                        IsVisible="{Binding CanDelete}"
+                        Content="{DynamicResource Common.Delete}"
+                        Command="{Binding #RootView.((vm:ScenesSettingsViewModel)DataContext).DeleteSceneCommand}"
+                        CommandParameter="{Binding}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Name -->
+            <StackPanel Spacing="5">
+              <TextBlock Classes="field-label"
+                         Text="{DynamicResource Scenes.NameLabel}" />
+              <TextBox Text="{Binding Name, Mode=TwoWay}"
+                       CornerRadius="{DynamicResource BobRadiusControl}" />
+            </StackPanel>
+
+            <!-- Description -->
+            <StackPanel Spacing="5">
+              <TextBlock Classes="field-label"
+                         Text="{DynamicResource Scenes.DescriptionLabel}" />
+              <TextBox Text="{Binding Description, Mode=TwoWay}"
+                       CornerRadius="{DynamicResource BobRadiusControl}" />
+            </StackPanel>
+
+            <!-- System Prompt -->
+            <StackPanel Spacing="5">
+              <TextBlock Classes="field-label"
+                         Text="{DynamicResource Scenes.PromptLabel}" />
+              <TextBox Text="{Binding SystemPrompt, Mode=TwoWay}"
+                       AcceptsReturn="True"
+                       TextWrapping="Wrap"
+                       MinHeight="150"
+                       CornerRadius="{DynamicResource BobRadiusControl}" />
+              <TextBlock Text="{DynamicResource Scenes.PromptHint}"
+                         FontSize="{DynamicResource BobFontSizeCaption}"
+                         Foreground="{DynamicResource BobTextSecondary}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Save -->
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+              <Button Command="{Binding #RootView.((vm:ScenesSettingsViewModel)DataContext).SaveSceneCommand}"
+                      Content="{DynamicResource Common.Save}"
+                      Background="{DynamicResource BobAccentBrush}"
+                      Foreground="{DynamicResource BobPillActiveFg}"
+                      FontSize="{DynamicResource BobFontSizeCaption}"
+                      FontWeight="SemiBold"
+                      CornerRadius="{DynamicResource BobRadiusControl}"
+                      Padding="16,7"
+                      Cursor="Hand" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
