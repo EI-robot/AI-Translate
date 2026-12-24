@@ -197,6 +197,127 @@ public sealed class OnboardingViewModelTests : IDisposable
         Assert.Equal("System", loadedNull.ThemeMode);
     }
 
+    [Fact]
+    public async Task AppStateService_LoadAsyncAndSaveConfigAsync_DispatchPreferencesThroughUiDispatcher()
+    {
+        await File.WriteAllTextAsync(_configPath, """{"UiLanguage":"en-US","ThemeMode":"Dark"}""");
+        var store = new JsonConfigStore(
+            _configPath,
+            () => new AppConfig { Providers = BuiltInProviderRegistry.CreateDefaultConfigs() });
+        var localization = new LocalizationService(LocalizationService.ChineseSimplified);
+        var dispatcher = new QueuedUiDispatcher();
+        var appState = new AppStateService(store, localization, dispatcher);
+
+        var configChangedCount = 0;
+        appState.ConfigChanged += (_, _) => configChangedCount++;
+
+        await appState.LoadAsync();
+
+        // Preferences and ConfigChanged must be marshaled via IUiDispatcher, not invoked off-thread.
+        Assert.Equal(1, dispatcher.PendingCount);
+        Assert.Equal(LocalizationService.ChineseSimplified, localization.CurrentLanguage);
+        Assert.Equal(0, configChangedCount);
+
+        dispatcher.Drain();
+        Assert.Equal(LocalizationService.EnglishUnitedStates, localization.CurrentLanguage);
+        Assert.Equal(1, configChangedCount);
+
+        appState.Config.UiLanguage = LocalizationService.ChineseSimplified;
+        await appState.SaveConfigAsync();
+
+        Assert.Equal(1, dispatcher.PendingCount);
+        Assert.Equal(LocalizationService.EnglishUnitedStates, localization.CurrentLanguage);
+        Assert.Equal(1, configChangedCount);
+
+        dispatcher.Drain();
+        Assert.Equal(LocalizationService.ChineseSimplified, localization.CurrentLanguage);
+        Assert.Equal(2, configChangedCount);
+    }
+
+    [Fact]
+    public async Task TestConnectionCommand_IgnoresStaleResult_WhenSelectedPresetChangesMidFlight()
+    {
+        var store = new JsonConfigStore(
+            _configPath,
+            () => new AppConfig { Providers = BuiltInProviderRegistry.CreateDefaultConfigs() });
+        var localization = new LocalizationService(LocalizationService.EnglishUnitedStates);
+        var appState = new AppStateService(store, localization);
+        await appState.LoadAsync();
+
+        var gate = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = new LlmGateway([new DeferredProtocolAdapter(LlmProtocolKind.OpenAICompatible, gate.Task)]);
+        var vm = new OnboardingViewModel(appState, gateway, localization, new InlineUiDispatcher());
+
+        vm.SelectedPreset = vm.FeaturedPresets.Single(p => p.Id == "deepseek");
+        var testTask = vm.TestConnectionCommand.ExecuteAsync(null);
+
+        // Switch preset before the first connection test finishes.
+        vm.SelectedPreset = vm.FeaturedPresets.Single(p => p.Id == "ollama");
+
+        gate.SetResult(["deepseek-chat"]);
+        await testTask;
+
+        Assert.Null(vm.TestSucceeded);
+        Assert.Null(vm.LastLatencyMs);
+        Assert.Equal(string.Empty, vm.TestStatusMessage);
+        Assert.False(vm.IsTesting);
+    }
+
+    private sealed class QueuedUiDispatcher : IUiDispatcher
+    {
+        private readonly Queue<Action> _queue = new();
+
+        public int PendingCount => _queue.Count;
+
+        public void Post(Action action) => _queue.Enqueue(action);
+
+        public void Drain()
+        {
+            while (_queue.Count > 0)
+            {
+                _queue.Dequeue()();
+            }
+        }
+    }
+
+    private sealed class DeferredProtocolAdapter : ILlmProtocolAdapter
+    {
+        private readonly LlmProtocolKind _protocol;
+        private readonly Task<IReadOnlyList<string>> _modelsTask;
+
+        public DeferredProtocolAdapter(LlmProtocolKind protocol, Task<IReadOnlyList<string>> modelsTask)
+        {
+            _protocol = protocol;
+            _modelsTask = modelsTask;
+        }
+
+        public bool CanHandle(LlmProtocolKind protocol) => protocol == _protocol;
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamChatAsync(
+            ProviderConfig provider,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamVisionAsync(
+            ProviderConfig provider,
+            byte[] imageBytes,
+            string mimeType,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(
+            ProviderConfig provider,
+            CancellationToken cancellationToken = default) => _modelsTask;
+    }
+
     private sealed class FakeProtocolAdapter : ILlmProtocolAdapter
     {
         private readonly LlmProtocolKind _protocol;

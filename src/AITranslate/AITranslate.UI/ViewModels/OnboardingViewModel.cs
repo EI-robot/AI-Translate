@@ -23,6 +23,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     private readonly LlmGateway _llmGateway;
     private readonly LocalizationService _localization;
     private readonly IUiDispatcher _uiDispatcher;
+    private int _testRequestVersion;
 
     public OnboardingViewModel(
         AppStateService appState,
@@ -94,6 +95,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     partial void OnSelectedPresetChanged(ProviderPreset value)
     {
+        Interlocked.Increment(ref _testRequestVersion);
+        IsTesting = false;
         ApplyPresetDefaults(value);
         ClearTestStatus();
     }
@@ -115,10 +118,17 @@ public sealed partial class OnboardingViewModel : ObservableObject
             return;
         }
 
+        var targetPreset = SelectedPreset;
+        var requestVersion = Interlocked.Increment(ref _testRequestVersion);
         var candidate = BuildCandidateConfig();
 
         _uiDispatcher.Post(() =>
         {
+            if (Volatile.Read(ref _testRequestVersion) != requestVersion || !ReferenceEquals(SelectedPreset, targetPreset))
+            {
+                return;
+            }
+
             IsTesting = true;
             TestSucceeded = null;
             LastLatencyMs = null;
@@ -131,6 +141,11 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
             _uiDispatcher.Post(() =>
             {
+                if (Volatile.Read(ref _testRequestVersion) != requestVersion || !ReferenceEquals(SelectedPreset, targetPreset))
+                {
+                    return;
+                }
+
                 LastLatencyMs = result.ElapsedMs;
                 TestSucceeded = result.Success;
 
@@ -163,11 +178,23 @@ public sealed partial class OnboardingViewModel : ObservableObject
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _uiDispatcher.Post(ClearTestStatus);
+            _uiDispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref _testRequestVersion) == requestVersion && ReferenceEquals(SelectedPreset, targetPreset))
+                {
+                    ClearTestStatus();
+                }
+            });
         }
         finally
         {
-            _uiDispatcher.Post(() => IsTesting = false);
+            _uiDispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref _testRequestVersion) == requestVersion)
+                {
+                    IsTesting = false;
+                }
+            });
         }
     }
 

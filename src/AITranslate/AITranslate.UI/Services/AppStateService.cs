@@ -9,14 +9,17 @@ public sealed class AppStateService
 {
     private readonly JsonConfigStore _configStore;
     private readonly LocalizationService _localizationService;
+    private readonly IUiDispatcher _uiDispatcher;
 
     public AppStateService(
         JsonConfigStore configStore,
         LocalizationService localizationService,
+        IUiDispatcher? uiDispatcher = null,
         AppConfig? initialConfig = null)
     {
         _configStore = configStore ?? throw new ArgumentNullException(nameof(configStore));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        _uiDispatcher = uiDispatcher ?? new InlineUiDispatcher();
         Config = initialConfig ?? CreateDefaultAppConfig();
     }
 
@@ -42,17 +45,24 @@ public sealed class AppStateService
         loaded.ThemeMode = JsonConfigStore.NormalizeThemeMode(loaded.ThemeMode);
         Config = loaded;
 
-        ApplyPreferences();
-        ConfigChanged?.Invoke(this, Config);
+        _uiDispatcher.Post(() =>
+        {
+            ApplyPreferences();
+            ConfigChanged?.Invoke(this, loaded);
+        });
     }
 
     public async Task SaveConfigAsync(CancellationToken cancellationToken = default)
     {
-        Config.ThemeMode = JsonConfigStore.NormalizeThemeMode(Config.ThemeMode);
-        await _configStore.SaveAsync(Config, cancellationToken).ConfigureAwait(false);
+        var snapshot = Config;
+        snapshot.ThemeMode = JsonConfigStore.NormalizeThemeMode(snapshot.ThemeMode);
+        await _configStore.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
-        ApplyPreferences();
-        ConfigChanged?.Invoke(this, Config);
+        _uiDispatcher.Post(() =>
+        {
+            ApplyPreferences();
+            ConfigChanged?.Invoke(this, snapshot);
+        });
     }
 
     public void ApplyPreferences()

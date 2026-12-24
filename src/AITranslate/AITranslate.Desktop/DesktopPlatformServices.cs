@@ -8,6 +8,7 @@ using AITranslate.UI.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 
 namespace AITranslate.Desktop;
 
@@ -37,7 +38,7 @@ public sealed class DesktopServiceContainer : IDisposable
         };
 
         LlmGateway = new LlmGateway(_httpClient);
-        AppState = new AppStateService(ConfigStore, Localization);
+        AppState = new AppStateService(ConfigStore, Localization, UiDispatcher);
         TranslationPipeline = new TranslationPipeline(LlmGateway, () => AppState.Config, HistoryStore);
 
         HotkeyService = new StubPlatformHotkeyService();
@@ -151,24 +152,32 @@ public sealed class AvaloniaPlatformClipboardService : IPlatformClipboardService
 {
     public async Task<string?> GetTextAsync(CancellationToken cancellationToken = default)
     {
-        var clipboard = TryGetClipboard();
-        if (clipboard is null)
+        cancellationToken.ThrowIfCancellationRequested();
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            return null;
-        }
+            var clipboard = TryGetClipboard();
+            if (clipboard is null)
+            {
+                return null;
+            }
 
-        return await clipboard.GetTextAsync().ConfigureAwait(false);
+            return await clipboard.GetTextAsync();
+        }).ConfigureAwait(false);
     }
 
     public async Task SetTextAsync(string text, CancellationToken cancellationToken = default)
     {
-        var clipboard = TryGetClipboard();
-        if (clipboard is null)
+        cancellationToken.ThrowIfCancellationRequested();
+        await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            return;
-        }
+            var clipboard = TryGetClipboard();
+            if (clipboard is null)
+            {
+                return;
+            }
 
-        await clipboard.SetTextAsync(text).ConfigureAwait(false);
+            await clipboard.SetTextAsync(text);
+        }).ConfigureAwait(false);
     }
 
     public Task<byte[]?> GetImagePngAsync(CancellationToken cancellationToken = default) =>

@@ -25,8 +25,7 @@ public sealed partial class App : Application
             Services = services;
 
             services.InitializeAsync().GetAwaiter().GetResult();
-            services.Localization.SetLanguage(services.AppState.Config.UiLanguage);
-            UI.Services.AppStateService.ApplyTheme(services.AppState.Config.ThemeMode);
+            services.AppState.ApplyPreferences();
 
             desktop.Exit += (_, _) => services.Dispose();
 
