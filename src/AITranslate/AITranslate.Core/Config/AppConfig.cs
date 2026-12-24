@@ -5,6 +5,7 @@ namespace AITranslate.Core.Config;
 public sealed class AppConfig
 {
     public string UiLanguage { get; set; } = LanguageCode.ChineseSimplified;
+    public string ThemeMode { get; set; } = "System";
     public string PrimaryLanguage { get; set; } = LanguageCode.ChineseSimplified;
     public string SecondaryLanguage { get; set; } = LanguageCode.English;
     public string? PrimaryVlmProviderId { get; set; }

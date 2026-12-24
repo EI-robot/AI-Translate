@@ -104,10 +104,27 @@ public sealed class JsonConfigStore
 
     private static AppConfig Normalize(AppConfig config)
     {
+        config.ThemeMode = NormalizeThemeMode(config.ThemeMode);
         config.Providers ??= [];
         config.Scenes ??= [];
         config.Glossary ??= [];
         return config;
+    }
+
+    public static string NormalizeThemeMode(string? themeMode)
+    {
+        if (string.IsNullOrWhiteSpace(themeMode))
+        {
+            return "System";
+        }
+
+        return themeMode.Trim().ToLowerInvariant() switch
+        {
+            "light" => "Light",
+            "dark" => "Dark",
+            "system" => "System",
+            _ => "System"
+        };
     }
 
     private void TryBackupCorruptFile()

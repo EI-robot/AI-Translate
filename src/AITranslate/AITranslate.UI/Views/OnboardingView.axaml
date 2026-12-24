@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             xmlns:reg="using:AITranslate.LLM.Registry"
+             x:Class="AITranslate.UI.Views.OnboardingView"
+             x:DataType="vm:OnboardingViewModel"
+             Background="{DynamicResource BobWindowBg}">
+  <UserControl.Styles>
+    <Style Selector="ListBox.preset-pills">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.preset-pills ListBoxItem">
+      <Setter Property="Padding" Value="12,7" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.preset-pills ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+    </Style>
+    <Style Selector="ListBox.preset-pills ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobPillActiveBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobPillActiveFg}" />
+    </Style>
+    <Style Selector="ListBox.preset-pills ListBoxItem:selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource BobAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobPillActiveFg}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Padding="24"
+          Background="{DynamicResource BobWindowBg}">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <!-- Header -->
+      <StackPanel Grid.Row="0" Spacing="6">
+        <TextBlock Text="{DynamicResource Onboarding.Title}"
+                   FontSize="{DynamicResource BobFontSizeHeading}"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource BobTextPrimary}" />
+        <TextBlock Text="{DynamicResource Onboarding.Subtitle}"
+                   FontSize="{DynamicResource BobFontSizeBody}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Main Configuration Card -->
+      <Border Grid.Row="1"
+              Margin="0,16"
+              Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="18">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="14">
+            <!-- Provider Preset Selector -->
+            <StackPanel Spacing="8">
+              <TextBlock Text="{DynamicResource Onboarding.SelectProvider}"
+                         FontSize="{DynamicResource BobFontSizeSubtitle}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}" />
+              <ListBox Classes="preset-pills"
+                       ItemsSource="{Binding FeaturedPresets}"
+                       SelectedItem="{Binding SelectedPreset, Mode=TwoWay}">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="reg:ProviderPreset">
+                    <TextBlock Text="{Binding DisplayName}"
+                               FontSize="{DynamicResource BobFontSizeBody}"
+                               FontWeight="Medium" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </StackPanel>
+
+            <!-- API Key -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="{DynamicResource Providers.ApiKeyLabel}"
+                         FontSize="{DynamicResource BobFontSizeCaption}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextSecondary}" />
+              <TextBox Text="{Binding ApiKey, Mode=TwoWay}"
+                       PasswordChar="&#x2022;"
+                       Watermark="{DynamicResource Onboarding.ApiKeyPlaceholder}"
+                       CornerRadius="{DynamicResource BobRadiusControl}" />
+            </StackPanel>
+
+            <!-- Endpoint URL -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="{DynamicResource Providers.BaseUrlLabel}"
+                         FontSize="{DynamicResource BobFontSizeCaption}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextSecondary}" />
+              <TextBox Text="{Binding BaseUrl, Mode=TwoWay}"
+                       Watermark="{DynamicResource Onboarding.BaseUrlPlaceholder}"
+                       CornerRadius="{DynamicResource BobRadiusControl}" />
+            </StackPanel>
+
+            <!-- Model -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="{DynamicResource Providers.ModelLabel}"
+                         FontSize="{DynamicResource BobFontSizeCaption}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextSecondary}" />
+              <AutoCompleteBox Text="{Binding SelectedModel, Mode=TwoWay}"
+                               ItemsSource="{Binding RecommendedModels}"
+                               Watermark="{DynamicResource Onboarding.ModelPlaceholder}"
+                               FilterMode="Contains"
+                               MinimumPrefixLength="0"
+                               CornerRadius="{DynamicResource BobRadiusControl}" />
+            </StackPanel>
+
+            <!-- Connection Test Row -->
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Command="{Binding TestConnectionCommand}"
+                        IsEnabled="{Binding !IsTesting}"
+                        Content="{DynamicResource Onboarding.TestConnection}"
+                        CornerRadius="{DynamicResource BobRadiusControl}"
+                        Padding="14,7" />
+              </StackPanel>
+
+              <Border IsVisible="{Binding HasTestStatus}"
+                      Background="{DynamicResource BobSubtleBg}"
+                      BorderBrush="{DynamicResource BobBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource BobRadiusBadge}"
+                      Padding="10,7">
+                <TextBlock Text="{Binding TestStatusMessage}"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           Foreground="{DynamicResource BobTextPrimary}"
+                           TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Footer Actions -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+        <Button Grid.Column="1"
+                Margin="0,0,10,0"
+                Command="{Binding SkipCommand}"
+                Content="{DynamicResource Onboarding.SkipForNow}"
+                Background="Transparent"
+                Foreground="{DynamicResource BobTextSecondary}"
+                CornerRadius="{DynamicResource BobRadiusControl}"
+                Padding="14,8" />
+        <Button Grid.Column="2"
+                Command="{Binding CompleteOnboardingCommand}"
+                IsEnabled="{Binding !IsSaving}"
+                Content="{DynamicResource Onboarding.GetStarted}"
+                Background="{DynamicResource BobAccentBrush}"
+                Foreground="{DynamicResource BobPillActiveFg}"
+                FontWeight="SemiBold"
+                CornerRadius="{DynamicResource BobRadiusControl}"
+                Padding="18,8" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>
