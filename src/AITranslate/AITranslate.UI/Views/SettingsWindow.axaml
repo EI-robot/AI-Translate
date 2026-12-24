@@ -1,0 +1,192 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AITranslate.UI.ViewModels"
+        xmlns:settings="using:AITranslate.UI.Views.Settings"
+        x:Class="AITranslate.UI.Views.SettingsWindow"
+        x:DataType="vm:SettingsWindowViewModel"
+        Title="{DynamicResource Settings.Title}"
+        Width="780"
+        Height="600"
+        MinWidth="680"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BobWindowBg}">
+  <Window.Styles>
+    <Style Selector="Button.seg-tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusBadge}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeBody}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.seg-tab:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+    <Style Selector="Button.seg-tab.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobCardBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+    <Style Selector="Button.seg-tab.active">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </Window.Styles>
+
+  <Border Padding="16"
+          Background="{DynamicResource BobWindowBg}">
+    <Grid RowDefinitions="Auto,14,*">
+      <!-- Top Segmented Tab Bar -->
+      <Border Grid.Row="0"
+              HorizontalAlignment="Center"
+              Background="{DynamicResource BobSubtleBg}"
+              BorderBrush="{DynamicResource BobBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusControl}"
+              Padding="4">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsGeneralTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.General}"
+                  Content="{DynamicResource Settings.Tab.General}" />
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsModelsTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.Models}"
+                  Content="{DynamicResource Settings.Tab.Models}" />
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsScenesTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.Scenes}"
+                  Content="{DynamicResource Settings.Tab.Scenes}" />
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsHotkeysTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.Hotkeys}"
+                  Content="{DynamicResource Settings.Tab.Hotkeys}" />
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsGlossaryTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.Glossary}"
+                  Content="{DynamicResource Settings.Tab.Glossary}" />
+          <Button Classes="seg-tab"
+                  Classes.active="{Binding IsAboutTab}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="{x:Static vm:SettingsTab.About}"
+                  Content="{DynamicResource Settings.Tab.About}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Active Tab Content -->
+      <Grid Grid.Row="2">
+        <!-- Models Tab (Option A: Left Provider List + Right Minimal Form) -->
+        <Grid IsVisible="{Binding IsModelsTab}">
+          <settings:ProvidersSettingsView DataContext="{Binding Providers}" />
+        </Grid>
+
+        <!-- General Placeholder (Task 5) -->
+        <Border IsVisible="{Binding IsGeneralTab}"
+                Background="{DynamicResource BobCardBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusCard}"
+                Padding="24">
+          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="{DynamicResource General.Title}"
+                       FontSize="{DynamicResource BobFontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobTextPrimary}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
+                       FontSize="{DynamicResource BobFontSizeBody}"
+                       Foreground="{DynamicResource BobTextSecondary}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Scenes Placeholder (Task 5) -->
+        <Border IsVisible="{Binding IsScenesTab}"
+                Background="{DynamicResource BobCardBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusCard}"
+                Padding="24">
+          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="{DynamicResource Scenes.Title}"
+                       FontSize="{DynamicResource BobFontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobTextPrimary}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
+                       FontSize="{DynamicResource BobFontSizeBody}"
+                       Foreground="{DynamicResource BobTextSecondary}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Hotkeys Placeholder (Task 5) -->
+        <Border IsVisible="{Binding IsHotkeysTab}"
+                Background="{DynamicResource BobCardBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusCard}"
+                Padding="24">
+          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="{DynamicResource General.Hotkeys}"
+                       FontSize="{DynamicResource BobFontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobTextPrimary}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
+                       FontSize="{DynamicResource BobFontSizeBody}"
+                       Foreground="{DynamicResource BobTextSecondary}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Glossary Placeholder (Task 5) -->
+        <Border IsVisible="{Binding IsGlossaryTab}"
+                Background="{DynamicResource BobCardBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusCard}"
+                Padding="24">
+          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="{DynamicResource Glossary.Title}"
+                       FontSize="{DynamicResource BobFontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobTextPrimary}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
+                       FontSize="{DynamicResource BobFontSizeBody}"
+                       Foreground="{DynamicResource BobTextSecondary}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- About Placeholder (Task 5) -->
+        <Border IsVisible="{Binding IsAboutTab}"
+                Background="{DynamicResource BobCardBg}"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusCard}"
+                Padding="24">
+          <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="{DynamicResource About.Title}"
+                       FontSize="{DynamicResource BobFontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobTextPrimary}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Settings.PlaceholderComingSoon}"
+                       FontSize="{DynamicResource BobFontSizeBody}"
+                       Foreground="{DynamicResource BobTextSecondary}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

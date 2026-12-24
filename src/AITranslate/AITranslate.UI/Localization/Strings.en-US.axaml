@@ -69,11 +69,14 @@
   <!-- Settings Tabs -->
   <x:String x:Key="Settings.Title">Preferences</x:String>
   <x:String x:Key="Settings.Tab.Providers">Providers</x:String>
+  <x:String x:Key="Settings.Tab.Models">Models</x:String>
   <x:String x:Key="Settings.Tab.General">General</x:String>
   <x:String x:Key="Settings.Tab.Scenes">Scenes</x:String>
+  <x:String x:Key="Settings.Tab.Hotkeys">Hotkeys</x:String>
   <x:String x:Key="Settings.Tab.Glossary">Glossary</x:String>
   <x:String x:Key="Settings.Tab.History">History</x:String>
   <x:String x:Key="Settings.Tab.About">About</x:String>
+  <x:String x:Key="Settings.PlaceholderComingSoon">Configuration panel coming soon.</x:String>
 
   <!-- Provider Form -->
   <x:String x:Key="Providers.Title">AI Model Providers</x:String>
@@ -91,6 +94,22 @@
   <x:String x:Key="Providers.TestFailed">Connection Failed</x:String>
   <x:String x:Key="Providers.EnabledToggle">Enable this provider</x:String>
   <x:String x:Key="Providers.EmptyHint">No providers configured yet. Click Add Provider to create one.</x:String>
+  <x:String x:Key="Providers.AddCustom">+ Add Custom</x:String>
+  <x:String x:Key="Providers.Duplicate">Duplicate</x:String>
+  <x:String x:Key="Providers.RefreshModels">Refresh</x:String>
+  <x:String x:Key="Providers.ShowApiKey">Show</x:String>
+  <x:String x:Key="Providers.HideApiKey">Hide</x:String>
+  <x:String x:Key="Providers.UseForTextTranslation">Use for text translation</x:String>
+  <x:String x:Key="Providers.SetAsDefaultOcrModel">Set as default Screenshot OCR model</x:String>
+  <x:String x:Key="Providers.AdvancedSettings">Advanced Settings</x:String>
+  <x:String x:Key="Providers.SendTemperature">Send temperature parameter</x:String>
+  <x:String x:Key="Providers.TemperatureLabel">Temperature</x:String>
+  <x:String x:Key="Providers.ExtraBodyJsonLabel">Extra Body JSON</x:String>
+  <x:String x:Key="Providers.ExtraBodyJsonPlaceholder">Optional JSON object merged into request body</x:String>
+  <x:String x:Key="Providers.MoveUp">Move up</x:String>
+  <x:String x:Key="Providers.MoveDown">Move down</x:String>
+  <x:String x:Key="Providers.OcrBadge">OCR</x:String>
+  <x:String x:Key="Providers.SelectProviderHint">Select a provider on the left to configure.</x:String>
 
   <!-- General Settings -->
   <x:String x:Key="General.Title">General Settings</x:String>

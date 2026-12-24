@@ -8,6 +8,8 @@ namespace AITranslate.Desktop;
 
 public sealed partial class App : Application
 {
+    private SettingsWindow? _settingsWindow;
+
     public DesktopServiceContainer? Services { get; private set; }
 
     public override void Initialize()
@@ -40,7 +42,7 @@ public sealed partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static Window CreateOnboardingWindow(
+    private Window CreateOnboardingWindow(
         IClassicDesktopStyleApplicationLifetime desktop,
         DesktopServiceContainer services)
     {
@@ -70,11 +72,37 @@ public sealed partial class App : Application
         return window;
     }
 
-    private static Window CreateMainWindow(DesktopServiceContainer services)
+    private Window CreateMainWindow(DesktopServiceContainer services)
     {
+        var mainViewModel = services.CreateMainWindowViewModel();
+        mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
+
         return new MainWindow
         {
-            DataContext = services.CreateMainWindowViewModel()
+            DataContext = mainViewModel
         };
+    }
+
+    private void ShowOrActivateSettingsWindow(DesktopServiceContainer services)
+    {
+        if (_settingsWindow is not null)
+        {
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var settingsWindow = new SettingsWindow
+        {
+            DataContext = services.CreateSettingsWindowViewModel()
+        };
+
+        settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow = settingsWindow;
+        settingsWindow.Show();
     }
 }

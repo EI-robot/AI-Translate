@@ -69,11 +69,14 @@
   <!-- Settings Tabs -->
   <x:String x:Key="Settings.Title">偏好设置</x:String>
   <x:String x:Key="Settings.Tab.Providers">模型服务</x:String>
-  <x:String x:Key="Settings.Tab.General">通用设置</x:String>
-  <x:String x:Key="Settings.Tab.Scenes">场景提示词</x:String>
+  <x:String x:Key="Settings.Tab.Models">模型</x:String>
+  <x:String x:Key="Settings.Tab.General">通用</x:String>
+  <x:String x:Key="Settings.Tab.Scenes">场景</x:String>
+  <x:String x:Key="Settings.Tab.Hotkeys">快捷键</x:String>
   <x:String x:Key="Settings.Tab.Glossary">术语表</x:String>
   <x:String x:Key="Settings.Tab.History">历史记录</x:String>
   <x:String x:Key="Settings.Tab.About">关于</x:String>
+  <x:String x:Key="Settings.PlaceholderComingSoon">配置面板即将上线。</x:String>
 
   <!-- Provider Form -->
   <x:String x:Key="Providers.Title">AI 模型服务管理</x:String>
@@ -91,6 +94,22 @@
   <x:String x:Key="Providers.TestFailed">测试失败</x:String>
   <x:String x:Key="Providers.EnabledToggle">启用该服务</x:String>
   <x:String x:Key="Providers.EmptyHint">暂无已配置的服务，点击右上角添加。</x:String>
+  <x:String x:Key="Providers.AddCustom">+ 添加自定义</x:String>
+  <x:String x:Key="Providers.Duplicate">复制</x:String>
+  <x:String x:Key="Providers.RefreshModels">刷新</x:String>
+  <x:String x:Key="Providers.ShowApiKey">显示</x:String>
+  <x:String x:Key="Providers.HideApiKey">隐藏</x:String>
+  <x:String x:Key="Providers.UseForTextTranslation">用于文本翻译</x:String>
+  <x:String x:Key="Providers.SetAsDefaultOcrModel">设为默认截图 OCR 模型</x:String>
+  <x:String x:Key="Providers.AdvancedSettings">高级设置</x:String>
+  <x:String x:Key="Providers.SendTemperature">发送 Temperature 参数</x:String>
+  <x:String x:Key="Providers.TemperatureLabel">温度 (Temperature)</x:String>
+  <x:String x:Key="Providers.ExtraBodyJsonLabel">扩展请求体 JSON</x:String>
+  <x:String x:Key="Providers.ExtraBodyJsonPlaceholder">可选 JSON 对象，将合并到请求体</x:String>
+  <x:String x:Key="Providers.MoveUp">上移</x:String>
+  <x:String x:Key="Providers.MoveDown">下移</x:String>
+  <x:String x:Key="Providers.OcrBadge">OCR</x:String>
+  <x:String x:Key="Providers.SelectProviderHint">请在左侧选择一个模型服务进行配置。</x:String>
 
   <!-- General Settings -->
   <x:String x:Key="General.Title">通用设置</x:String>

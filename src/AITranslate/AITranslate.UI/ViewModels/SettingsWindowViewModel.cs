@@ -1,0 +1,57 @@
+using AITranslate.LLM;
+using AITranslate.UI.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AITranslate.UI.ViewModels;
+
+public enum SettingsTab
+{
+    General,
+    Models,
+    Scenes,
+    Hotkeys,
+    Glossary,
+    About
+}
+
+public sealed partial class SettingsWindowViewModel : ObservableObject
+{
+    public SettingsWindowViewModel(
+        AppStateService appState,
+        LlmGateway llmGateway,
+        LocalizationService localization,
+        IUiDispatcher uiDispatcher)
+    {
+        Providers = new ProvidersSettingsViewModel(appState, llmGateway, localization, uiDispatcher);
+    }
+
+    public ProvidersSettingsViewModel Providers { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGeneralTab))]
+    [NotifyPropertyChangedFor(nameof(IsModelsTab))]
+    [NotifyPropertyChangedFor(nameof(IsScenesTab))]
+    [NotifyPropertyChangedFor(nameof(IsHotkeysTab))]
+    [NotifyPropertyChangedFor(nameof(IsGlossaryTab))]
+    [NotifyPropertyChangedFor(nameof(IsAboutTab))]
+    private SettingsTab _selectedTab = SettingsTab.Models;
+
+    public bool IsGeneralTab => SelectedTab == SettingsTab.General;
+
+    public bool IsModelsTab => SelectedTab == SettingsTab.Models;
+
+    public bool IsScenesTab => SelectedTab == SettingsTab.Scenes;
+
+    public bool IsHotkeysTab => SelectedTab == SettingsTab.Hotkeys;
+
+    public bool IsGlossaryTab => SelectedTab == SettingsTab.Glossary;
+
+    public bool IsAboutTab => SelectedTab == SettingsTab.About;
+
+    [RelayCommand]
+    private void SelectTab(SettingsTab tab)
+    {
+        SelectedTab = tab;
+    }
+}

@@ -1,0 +1,449 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             x:Name="RootView"
+             x:Class="AITranslate.UI.Views.Settings.ProvidersSettingsView"
+             x:DataType="vm:ProvidersSettingsViewModel"
+             Background="Transparent">
+  <UserControl.Styles>
+    <Style Selector="ListBox.provider-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="ListBox.provider-list ListBoxItem">
+      <Setter Property="Padding" Value="8,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.provider-list ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+    </Style>
+    <Style Selector="ListBox.provider-list ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+    </Style>
+
+    <Style Selector="Ellipse.status-dot">
+      <Setter Property="Fill" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Ellipse.status-dot.enabled">
+      <Setter Property="Fill" Value="{DynamicResource BobSuccessBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Button.reorder-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.reorder-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button.subtle-btn">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.subtle-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobDangerBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="TextBlock.field-label">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+    </Style>
+
+    <Style Selector="TextBlock.test-status">
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.test-status.ok">
+      <Setter Property="Foreground" Value="{DynamicResource BobSuccessBrush}" />
+    </Style>
+    <Style Selector="TextBlock.test-status.fail">
+      <Setter Property="Foreground" Value="{DynamicResource BobDangerBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="260,12,*">
+    <!-- Left Sidebar: Provider List + Reorder + Add Custom -->
+    <Border Grid.Column="0"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}">
+      <Grid RowDefinitions="*,Auto">
+        <ListBox Grid.Row="0"
+                 Classes="provider-list"
+                 ItemsSource="{Binding Providers}"
+                 SelectedItem="{Binding SelectedProvider, Mode=TwoWay}"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProviderItemViewModel">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+                <!-- Status Dot -->
+                <Ellipse Grid.Column="0"
+                         Classes="status-dot"
+                         Classes.enabled="{Binding IsEnabled}"
+                         Width="8"
+                         Height="8"
+                         VerticalAlignment="Center"
+                         Margin="0,0,7,0" />
+
+                <!-- Brand Badge -->
+                <Border Grid.Column="1"
+                        Width="24"
+                        Height="24"
+                        CornerRadius="6"
+                        Background="{DynamicResource BobSubtleBg}"
+                        BorderBrush="{DynamicResource BobBorderBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center"
+                        Margin="0,0,8,0">
+                  <TextBlock Text="{Binding BrandBadgeText}"
+                             FontSize="10"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource BobTextPrimary}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+
+                <!-- Provider Name + OCR Badge -->
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center">
+                  <TextBlock Text="{Binding DisplayName}"
+                             FontSize="{DynamicResource BobFontSizeBody}"
+                             FontWeight="Medium"
+                             Foreground="{DynamicResource BobTextPrimary}"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="96"
+                             VerticalAlignment="Center" />
+                  <Border IsVisible="{Binding IsPrimaryVlm}"
+                          Background="{DynamicResource BobAccentBrush}"
+                          CornerRadius="4"
+                          Padding="4,1"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Providers.OcrBadge}"
+                               FontSize="9"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BobPillActiveFg}" />
+                  </Border>
+                </StackPanel>
+
+                <!-- Reorder Up / Down -->
+                <Button Grid.Column="3"
+                        Classes="reorder-btn"
+                        Content="↑"
+                        IsEnabled="{Binding CanMoveUp}"
+                        ToolTip.Tip="{DynamicResource Providers.MoveUp}"
+                        Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).MoveUpCommand}"
+                        CommandParameter="{Binding}"
+                        Margin="2,0,0,0" />
+                <Button Grid.Column="4"
+                        Classes="reorder-btn"
+                        Content="↓"
+                        IsEnabled="{Binding CanMoveDown}"
+                        ToolTip.Tip="{DynamicResource Providers.MoveDown}"
+                        Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).MoveDownCommand}"
+                        CommandParameter="{Binding}"
+                        Margin="1,0,4,0" />
+
+                <!-- Enable Toggle -->
+                <CheckBox Grid.Column="5"
+                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                          MinWidth="0"
+                          Padding="0"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="{DynamicResource Providers.EnabledToggle}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Bottom Add Custom Button -->
+        <Border Grid.Row="1"
+                BorderBrush="{DynamicResource BobBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,8">
+          <Button Command="{Binding AddCustomProviderCommand}"
+                  Content="{DynamicResource Providers.AddCustom}"
+                  Classes="subtle-btn"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  FontWeight="Medium" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Right Minimal Configuration Form -->
+    <Border Grid.Column="2"
+            Background="{DynamicResource BobCardBg}"
+            BorderBrush="{DynamicResource BobBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource BobRadiusCard}"
+            Padding="18">
+      <Grid>
+        <!-- Empty Selection State -->
+        <TextBlock IsVisible="{Binding !HasSelectedProvider}"
+                   Text="{DynamicResource Providers.SelectProviderHint}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   FontSize="{DynamicResource BobFontSizeBody}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+        <!-- Selected Provider Form -->
+        <ScrollViewer IsVisible="{Binding HasSelectedProvider}"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="16"
+                      DataContext="{Binding SelectedProvider}"
+                      x:DataType="vm:ProviderItemViewModel">
+            <!-- Header: Provider Name + Protocol Badge + Duplicate / Delete -->
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0"
+                          Orientation="Horizontal"
+                          Spacing="10"
+                          VerticalAlignment="Center">
+                <TextBlock IsVisible="{Binding !IsCustom}"
+                           Text="{Binding DisplayName}"
+                           FontSize="{DynamicResource BobFontSizeTitle}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BobTextPrimary}"
+                           VerticalAlignment="Center" />
+                <TextBox IsVisible="{Binding IsCustom}"
+                         Text="{Binding DisplayName, Mode=TwoWay}"
+                         FontSize="{DynamicResource BobFontSizeSubtitle}"
+                         FontWeight="SemiBold"
+                         MinWidth="180"
+                         CornerRadius="{DynamicResource BobRadiusControl}" />
+                <Border Background="{DynamicResource BobSubtleBg}"
+                        BorderBrush="{DynamicResource BobBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource BobRadiusBadge}"
+                        Padding="8,3"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding ProtocolBadge}"
+                             FontSize="{DynamicResource BobFontSizeCaption}"
+                             FontWeight="Medium"
+                             Foreground="{DynamicResource BobTextSecondary}" />
+                </Border>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="6"
+                          VerticalAlignment="Center">
+                <Button Classes="subtle-btn"
+                        Content="{DynamicResource Providers.Duplicate}"
+                        Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).DuplicateProviderCommand}"
+                        CommandParameter="{Binding}" />
+                <Button Classes="danger-btn"
+                        IsVisible="{Binding IsCustom}"
+                        Content="{DynamicResource Common.Delete}"
+                        Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).DeleteCustomProviderCommand}"
+                        CommandParameter="{Binding}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- API Key + Show/Hide Toggle -->
+            <StackPanel Spacing="6">
+              <TextBlock Classes="field-label"
+                         Text="{DynamicResource Providers.ApiKeyLabel}" />
+              <Grid ColumnDefinitions="*,8,Auto">
+                <TextBox Grid.Column="0"
+                         Text="{Binding ApiKey, Mode=TwoWay}"
+                         PasswordChar="{Binding ApiKeyPasswordChar}"
+                         Watermark="{DynamicResource Onboarding.ApiKeyPlaceholder}"
+                         CornerRadius="{DynamicResource BobRadiusControl}" />
+                <ToggleButton Grid.Column="2"
+                              IsChecked="{Binding IsApiKeyVisible, Mode=TwoWay}"
+                              Content="{DynamicResource Providers.ShowApiKey}"
+                              CornerRadius="{DynamicResource BobRadiusControl}"
+                              Padding="12,6"
+                              FontSize="{DynamicResource BobFontSizeCaption}" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Model Selector + Refresh Button -->
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Classes="field-label"
+                           Text="{DynamicResource Providers.ModelLabel}"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           IsVisible="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).HasRefreshStatus}"
+                           Text="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).RefreshStatusMessage}"
+                           FontSize="{DynamicResource BobFontSizeCaption}"
+                           Foreground="{DynamicResource BobTextSecondary}"
+                           VerticalAlignment="Center" />
+              </Grid>
+              <Grid ColumnDefinitions="*,8,Auto">
+                <AutoCompleteBox Grid.Column="0"
+                                 Text="{Binding Model, Mode=TwoWay}"
+                                 ItemsSource="{Binding AvailableModels}"
+                                 Watermark="{DynamicResource Onboarding.ModelPlaceholder}"
+                                 FilterMode="Contains"
+                                 MinimumPrefixLength="0"
+                                 CornerRadius="{DynamicResource BobRadiusControl}" />
+                <Button Grid.Column="2"
+                        Classes="subtle-btn"
+                        Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).RefreshModelsCommand}"
+                        IsEnabled="{Binding !#RootView.((vm:ProvidersSettingsViewModel)DataContext).IsRefreshingModels}"
+                        Content="{DynamicResource Providers.RefreshModels}"
+                        Padding="12,6" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Role Checkboxes -->
+            <StackPanel Spacing="8">
+              <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                        Content="{DynamicResource Providers.UseForTextTranslation}"
+                        FontSize="{DynamicResource BobFontSizeBody}"
+                        Foreground="{DynamicResource BobTextPrimary}" />
+              <CheckBox IsChecked="{Binding IsPrimaryVlm, Mode=TwoWay}"
+                        Content="{DynamicResource Providers.SetAsDefaultOcrModel}"
+                        FontSize="{DynamicResource BobFontSizeBody}"
+                        Foreground="{DynamicResource BobTextPrimary}" />
+            </StackPanel>
+
+            <!-- Test Connection + Live Latency + Save -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Button Grid.Column="0"
+                      Classes="subtle-btn"
+                      Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).TestConnectionCommand}"
+                      IsEnabled="{Binding !#RootView.((vm:ProvidersSettingsViewModel)DataContext).IsTesting}"
+                      Content="{DynamicResource Providers.TestConnection}"
+                      Padding="14,7" />
+
+              <TextBlock Grid.Column="1"
+                         Margin="10,0"
+                         VerticalAlignment="Center"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).HasTestStatus}"
+                         Text="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).TestStatusMessage}"
+                         Classes="test-status"
+                         Classes.ok="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).IsTestSucceeded}"
+                         Classes.fail="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).IsTestFailed}" />
+
+              <Button Grid.Column="2"
+                      Command="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).SaveChangesCommand}"
+                      Content="{DynamicResource Common.Save}"
+                      Background="{DynamicResource BobAccentBrush}"
+                      Foreground="{DynamicResource BobPillActiveFg}"
+                      FontSize="{DynamicResource BobFontSizeCaption}"
+                      FontWeight="SemiBold"
+                      CornerRadius="{DynamicResource BobRadiusControl}"
+                      Padding="16,7"
+                      Cursor="Hand" />
+            </Grid>
+
+            <!-- Collapsible Advanced Settings -->
+            <Expander Header="{DynamicResource Providers.AdvancedSettings}"
+                      IsExpanded="False"
+                      HorizontalAlignment="Stretch"
+                      CornerRadius="{DynamicResource BobRadiusControl}"
+                      BorderBrush="{DynamicResource BobBorderBrush}"
+                      Background="{DynamicResource BobSubtleBg}">
+              <StackPanel Spacing="12" Margin="4,8,4,4">
+                <!-- Base URL -->
+                <StackPanel Spacing="5">
+                  <TextBlock Classes="field-label"
+                             Text="{DynamicResource Providers.BaseUrlLabel}" />
+                  <TextBox Text="{Binding BaseUrl, Mode=TwoWay}"
+                           Watermark="{DynamicResource Onboarding.BaseUrlPlaceholder}"
+                           CornerRadius="{DynamicResource BobRadiusControl}" />
+                </StackPanel>
+
+                <!-- Protocol (editable for custom providers) -->
+                <StackPanel Spacing="5" IsVisible="{Binding IsCustom}">
+                  <TextBlock Classes="field-label"
+                             Text="{DynamicResource Providers.ProtocolLabel}" />
+                  <ComboBox ItemsSource="{Binding #RootView.((vm:ProvidersSettingsViewModel)DataContext).ProtocolOptions}"
+                            SelectedItem="{Binding Protocol, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            CornerRadius="{DynamicResource BobRadiusControl}" />
+                </StackPanel>
+
+                <!-- SendTemperature + Temperature -->
+                <StackPanel Spacing="6">
+                  <CheckBox IsChecked="{Binding SendTemperature, Mode=TwoWay}"
+                            Content="{DynamicResource Providers.SendTemperature}"
+                            FontSize="{DynamicResource BobFontSizeCaption}"
+                            Foreground="{DynamicResource BobTextPrimary}" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" IsEnabled="{Binding SendTemperature}">
+                    <TextBlock Grid.Column="0"
+                               Classes="field-label"
+                               Text="{DynamicResource Providers.TemperatureLabel}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0" />
+                    <Slider Grid.Column="1"
+                            Minimum="0"
+                            Maximum="2"
+                            TickFrequency="0.1"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding Temperature, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding Temperature, StringFormat={}{0:F1}}"
+                               FontSize="{DynamicResource BobFontSizeCaption}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BobTextPrimary}"
+                               VerticalAlignment="Center"
+                               Margin="10,0,0,0"
+                               MinWidth="26" />
+                  </Grid>
+                </StackPanel>
+
+                <!-- Extra Body JSON -->
+                <StackPanel Spacing="5">
+                  <TextBlock Classes="field-label"
+                             Text="{DynamicResource Providers.ExtraBodyJsonLabel}" />
+                  <TextBox Text="{Binding ExtraBodyJson, Mode=TwoWay}"
+                           Watermark="{DynamicResource Providers.ExtraBodyJsonPlaceholder}"
+                           AcceptsReturn="True"
+                           TextWrapping="Wrap"
+                           MinHeight="64"
+                           CornerRadius="{DynamicResource BobRadiusControl}" />
+                </StackPanel>
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
