@@ -1,0 +1,181 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
+             x:Class="AITranslate.UI.Controls.ResultCard"
+             x:DataType="vm:TranslationCardViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.card-action">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="7,4" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusBadge}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.card-action:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button.thinking-chip">
+      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusBadge}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextSecondary}" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeCaption}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.thinking-chip:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BobHoverBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource BobTextPrimary}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource BobCardBg}"
+          BorderBrush="{DynamicResource BobBorderBrush}"
+          BorderThickness="1"
+          CornerRadius="{DynamicResource BobRadiusCard}"
+          Padding="{DynamicResource BobPaddingCard}">
+    <StackPanel Spacing="8">
+      <!-- Card Header -->
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <!-- Colored Provider Badge -->
+        <Border Grid.Column="0"
+                Width="22"
+                Height="22"
+                CornerRadius="{DynamicResource BobRadiusBadge}"
+                Background="{Binding BrandBrush}"
+                Margin="0,0,8,0"
+                VerticalAlignment="Center">
+          <TextBlock Text="{Binding BrandGlyph}"
+                     Foreground="White"
+                     FontSize="11"
+                     FontWeight="Bold"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </Border>
+
+        <!-- Provider Name & Model -->
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    VerticalAlignment="Center">
+          <TextBlock Text="{Binding DisplayName}"
+                     FontSize="{DynamicResource BobFontSizeBody}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource BobTextPrimary}"
+                     VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Model}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     Foreground="{DynamicResource BobTextSecondary}"
+                     TextTrimming="CharacterEllipsis"
+                     MaxWidth="130"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Latency & Token Metrics -->
+        <TextBlock Grid.Column="2"
+                   IsVisible="{Binding HasMetrics}"
+                   Text="{Binding MetricsSummary}"
+                   FontSize="{DynamicResource BobFontSizeCaption}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   Margin="6,0,4,0"
+                   VerticalAlignment="Center" />
+
+        <!-- Collapse Chevron -->
+        <Button Grid.Column="3"
+                Classes="card-action"
+                Command="{Binding ToggleCollapsedCommand}"
+                Content="{Binding CollapseChevron}"
+                Padding="6,2"
+                VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- Collapsible Card Body -->
+      <StackPanel IsVisible="{Binding !IsCollapsed}" Spacing="8">
+        <!-- Collapsible Thinking Chip & Reasoning Drawer -->
+        <StackPanel IsVisible="{Binding HasReasoning}" Spacing="6">
+          <Button Classes="thinking-chip"
+                  Command="{Binding ToggleReasoningCommand}"
+                  HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <TextBlock Text="💭" />
+              <TextBlock Text="{DynamicResource ResultCard.ThinkingProcess}" />
+              <TextBlock Text="{Binding ReasoningChevron}" />
+            </StackPanel>
+          </Button>
+
+          <Border IsVisible="{Binding IsReasoningExpanded}"
+                  Background="{DynamicResource BobSubtleBg}"
+                  BorderBrush="{DynamicResource BobBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="10,8">
+            <SelectableTextBlock Text="{Binding ReasoningText}"
+                                 FontSize="{DynamicResource BobFontSizeCaption}"
+                                 Foreground="{DynamicResource BobTextSecondary}"
+                                 TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+
+        <!-- Streaming Placeholder -->
+        <TextBlock IsVisible="{Binding IsWaitingForFirstChunk}"
+                   Text="{DynamicResource Main.Translating}"
+                   FontSize="{DynamicResource BobFontSizeBody}"
+                   Foreground="{DynamicResource BobTextSecondary}" />
+
+        <!-- Pure Translation Content -->
+        <SelectableTextBlock IsVisible="{Binding HasContent}"
+                             Text="{Binding ContentText}"
+                             FontSize="{DynamicResource BobFontSizeBody}"
+                             Foreground="{DynamicResource BobTextPrimary}"
+                             TextWrapping="Wrap"
+                             LineHeight="20" />
+
+        <!-- Error Banner -->
+        <Border IsVisible="{Binding HasError}"
+                Background="{DynamicResource BobSubtleBg}"
+                BorderBrush="{DynamicResource BobDangerBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusBadge}"
+                Padding="10,7">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="{DynamicResource ResultCard.ErrorPrefix}"
+                       FontSize="{DynamicResource BobFontSizeCaption}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource BobDangerBrush}" />
+            <TextBlock Text="{Binding ErrorMessage}"
+                       FontSize="{DynamicResource BobFontSizeCaption}"
+                       Foreground="{DynamicResource BobDangerBrush}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <!-- Card Footer Actions -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="1"
+                      Orientation="Horizontal"
+                      Spacing="4">
+            <Button Classes="card-action"
+                    Command="{Binding SpeakCommand}"
+                    IsEnabled="{Binding HasContent}"
+                    ToolTip.Tip="{DynamicResource ResultCard.Speak}"
+                    Content="{DynamicResource ResultCard.Speak}" />
+            <Button Classes="card-action"
+                    Command="{Binding RetryCommand}"
+                    ToolTip.Tip="{DynamicResource ResultCard.Retry}"
+                    Content="{DynamicResource ResultCard.Retry}" />
+            <Button Classes="card-action"
+                    Command="{Binding CopyPureContentCommand}"
+                    IsEnabled="{Binding HasContent}"
+                    ToolTip.Tip="{DynamicResource ResultCard.Copy}"
+                    Content="{DynamicResource ResultCard.Copy}" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

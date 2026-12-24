@@ -161,6 +161,48 @@ public sealed class TranslationPipeline
             Results: results);
     }
 
+    public async Task<ProviderTranslationUpdate> TranslateProviderAsync(
+        string providerId,
+        TranslationRequest request,
+        Action<ProviderTranslationUpdate>? onUpdate = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var config = _configAccessor();
+        var provider = config.Providers.FirstOrDefault(
+            p => string.Equals(p.Id, providerId, StringComparison.OrdinalIgnoreCase));
+
+        if (provider is null)
+        {
+            throw new InvalidOperationException($"Provider '{providerId}' was not found in configuration.");
+        }
+
+        var (detectedSource, effectiveTarget) = LanguageDetector.ResolveTargetLanguage(
+            request.SourceText,
+            request.SourceLanguage,
+            request.TargetLanguage,
+            config.PrimaryLanguage,
+            config.SecondaryLanguage);
+
+        var scene = ResolveScene(config, request.SceneId);
+        var messages = PromptRenderer.Render(
+            scene,
+            detectedSource,
+            effectiveTarget,
+            request.SourceText,
+            config.Glossary);
+
+        var callbackLock = new object();
+        return await RunProviderStreamAsync(
+            provider,
+            ct => _gateway.StreamChatAsync(provider, messages, ct),
+            onUpdate,
+            callbackLock,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<ProviderTranslationUpdate> TranslateImageAsync(
         byte[] imageBytes,
         string mimeType,

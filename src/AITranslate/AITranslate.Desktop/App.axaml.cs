@@ -2,9 +2,7 @@ using AITranslate.UI.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media;
 
 namespace AITranslate.Desktop;
 
@@ -35,7 +33,7 @@ public sealed partial class App : Application
             }
             else
             {
-                desktop.MainWindow = CreatePlaceholderMainWindow(services);
+                desktop.MainWindow = CreateMainWindow(services);
             }
         }
 
@@ -63,7 +61,7 @@ public sealed partial class App : Application
 
         viewModel.OnboardingCompleted += (_, _) =>
         {
-            var mainWindow = CreatePlaceholderMainWindow(services);
+            var mainWindow = CreateMainWindow(services);
             desktop.MainWindow = mainWindow;
             mainWindow.Show();
             window.Close();
@@ -72,42 +70,11 @@ public sealed partial class App : Application
         return window;
     }
 
-    private static Window CreatePlaceholderMainWindow(DesktopServiceContainer services)
+    private static Window CreateMainWindow(DesktopServiceContainer services)
     {
-        // Task 3 will replace this placeholder with the full Bob-style MainWindow.
-        return new Window
+        return new MainWindow
         {
-            Title = services.Localization.GetString("App.Title"),
-            Width = 520,
-            Height = 620,
-            MinWidth = 420,
-            MinHeight = 480,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Content = new Border
-            {
-                Padding = new Thickness(24),
-                Child = new StackPanel
-                {
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Spacing = 8,
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = services.Localization.GetString("App.Title"),
-                            FontSize = 20,
-                            FontWeight = FontWeight.SemiBold,
-                            HorizontalAlignment = HorizontalAlignment.Center
-                        },
-                        new TextBlock
-                        {
-                            Text = services.Localization.GetString("Main.Ready"),
-                            HorizontalAlignment = HorizontalAlignment.Center
-                        }
-                    }
-                }
-            }
+            DataContext = services.CreateMainWindowViewModel()
         };
     }
 }

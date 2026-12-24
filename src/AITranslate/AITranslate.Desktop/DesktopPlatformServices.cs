@@ -80,6 +80,9 @@ public sealed class DesktopServiceContainer : IDisposable
     public OnboardingViewModel CreateOnboardingViewModel() =>
         new(AppState, LlmGateway, Localization, UiDispatcher);
 
+    public MainWindowViewModel CreateMainWindowViewModel() =>
+        new(AppState, TranslationPipeline, ClipboardService, TtsService, UiDispatcher);
+
     public void Dispose()
     {
         HotkeyService.UnregisterAll();

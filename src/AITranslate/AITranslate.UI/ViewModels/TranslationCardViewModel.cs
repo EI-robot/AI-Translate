@@ -1,0 +1,251 @@
+using AITranslate.Core.Models;
+using AITranslate.Core.Platform;
+using AITranslate.LLM;
+using AITranslate.LLM.Contracts;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AITranslate.UI.ViewModels;
+
+public sealed partial class TranslationCardViewModel : ObservableObject
+{
+    private readonly IPlatformClipboardService _clipboardService;
+    private readonly IPlatformTtsService _ttsService;
+    private readonly Func<TranslationCardViewModel, Task> _retryHandler;
+
+    public TranslationCardViewModel(
+        string providerId,
+        string? presetId,
+        string displayName,
+        string model,
+        int sortOrder,
+        IPlatformClipboardService clipboardService,
+        IPlatformTtsService ttsService,
+        Func<TranslationCardViewModel, Task> retryHandler,
+        string targetLanguage = LanguageCode.Auto)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+
+        ProviderId = providerId;
+        DisplayName = displayName;
+        Model = model ?? string.Empty;
+        SortOrder = sortOrder;
+        TargetLanguage = targetLanguage;
+
+        _clipboardService = clipboardService ?? throw new ArgumentNullException(nameof(clipboardService));
+        _ttsService = ttsService ?? throw new ArgumentNullException(nameof(ttsService));
+        _retryHandler = retryHandler ?? throw new ArgumentNullException(nameof(retryHandler));
+
+        var (colorHex, glyph) = ResolveBrandStyle(presetId, displayName);
+        BrandColorHex = colorHex;
+        BrandGlyph = glyph;
+        BrandBrush = ParseBrush(colorHex);
+    }
+
+    public string ProviderId { get; }
+
+    public string DisplayName { get; }
+
+    public string Model { get; }
+
+    public int SortOrder { get; }
+
+    public string BrandColorHex { get; }
+
+    public string BrandGlyph { get; }
+
+    public IBrush BrandBrush { get; }
+
+    [ObservableProperty]
+    private string _targetLanguage = LanguageCode.Auto;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStreaming))]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForFirstChunk))]
+    [NotifyPropertyChangedFor(nameof(MetricsSummary))]
+    [NotifyPropertyChangedFor(nameof(HasMetrics))]
+    private ProviderTranslationStatus _status = ProviderTranslationStatus.Pending;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReasoning))]
+    private string _reasoningText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasContent))]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForFirstChunk))]
+    private string _contentText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MetricsSummary))]
+    [NotifyPropertyChangedFor(nameof(HasMetrics))]
+    private long _elapsedMs;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MetricsSummary))]
+    [NotifyPropertyChangedFor(nameof(HasMetrics))]
+    private LlmUsage? _usage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForFirstChunk))]
+    private string? _errorMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReasoningChevron))]
+    private bool _isReasoningExpanded;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CollapseChevron))]
+    private bool _isCollapsed;
+
+    [ObservableProperty]
+    private bool _justCopied;
+
+    public bool IsStreaming =>
+        Status is ProviderTranslationStatus.Pending or ProviderTranslationStatus.Streaming;
+
+    public bool IsWaitingForFirstChunk =>
+        IsStreaming && !HasContent && !HasError;
+
+    public bool HasReasoning => !string.IsNullOrWhiteSpace(ReasoningText);
+
+    public bool HasContent => !string.IsNullOrEmpty(ContentText);
+
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    public string CollapseChevron => IsCollapsed ? "▸" : "▾";
+
+    public string ReasoningChevron => IsReasoningExpanded ? "▾" : "▸";
+
+    public string MetricsSummary
+    {
+        get
+        {
+            var hasLatency = ElapsedMs > 0 || Status == ProviderTranslationStatus.Completed;
+            var hasTokens = Usage is { TotalTokens: > 0 };
+
+            if (hasLatency && hasTokens)
+            {
+                return $"{ElapsedMs}ms · {Usage!.TotalTokens} tok";
+            }
+
+            if (hasLatency)
+            {
+                return $"{ElapsedMs}ms";
+            }
+
+            if (hasTokens)
+            {
+                return $"{Usage!.TotalTokens} tok";
+            }
+
+            return string.Empty;
+        }
+    }
+
+    public bool HasMetrics => !string.IsNullOrEmpty(MetricsSummary);
+
+    public void ApplyUpdate(ProviderTranslationUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        Status = update.Status;
+        ContentText = update.ContentText ?? string.Empty;
+        ReasoningText = update.ReasoningText ?? string.Empty;
+        ElapsedMs = update.ElapsedMs;
+        Usage = update.Usage;
+        ErrorMessage = update.ErrorMessage;
+    }
+
+    public void ResetForRetry(string targetLanguage)
+    {
+        TargetLanguage = targetLanguage;
+        Status = ProviderTranslationStatus.Pending;
+        ContentText = string.Empty;
+        ReasoningText = string.Empty;
+        ElapsedMs = 0;
+        Usage = null;
+        ErrorMessage = null;
+        JustCopied = false;
+    }
+
+    [RelayCommand]
+    private async Task CopyPureContentAsync(CancellationToken cancellationToken = default)
+    {
+        // Review Focus #2: strictly copy pure ContentText.Trim(); never leak ReasoningText or ErrorMessage.
+        var pureText = (ContentText ?? string.Empty).Trim();
+        if (pureText.Length == 0)
+        {
+            return;
+        }
+
+        await _clipboardService.SetTextAsync(pureText, cancellationToken);
+        JustCopied = true;
+    }
+
+    [RelayCommand]
+    private Task RetryAsync() => _retryHandler(this);
+
+    [RelayCommand]
+    private async Task SpeakAsync(CancellationToken cancellationToken = default)
+    {
+        var pureText = (ContentText ?? string.Empty).Trim();
+        if (pureText.Length == 0)
+        {
+            return;
+        }
+
+        await _ttsService.SpeakAsync(pureText, TargetLanguage, cancellationToken).ConfigureAwait(false);
+    }
+
+    [RelayCommand]
+    private void ToggleReasoning()
+    {
+        IsReasoningExpanded = !IsReasoningExpanded;
+    }
+
+    [RelayCommand]
+    private void ToggleCollapsed()
+    {
+        IsCollapsed = !IsCollapsed;
+    }
+
+    public static (string BrandColorHex, string BrandGlyph) ResolveBrandStyle(string? presetId, string? displayName)
+    {
+        var key = (presetId ?? string.Empty).Trim().ToLowerInvariant();
+        return key switch
+        {
+            "deepseek" => ("#4D6BFE", "D"),
+            "gemini" => ("#1A73E8", "G"),
+            "claude" => ("#D97757", "C"),
+            "openai" => ("#10A37F", "O"),
+            "qwen" => ("#615CED", "Q"),
+            "doubao" => ("#3370FF", "豆"),
+            "siliconflow" => ("#7C3AED", "S"),
+            "openrouter" => ("#6366F1", "R"),
+            "groq" => ("#F55036", "G"),
+            "glm" => ("#2563EB", "Z"),
+            "ollama" => ("#52525B", "O"),
+            _ => ("#007AFF", ExtractFallbackGlyph(displayName))
+        };
+    }
+
+    private static string ExtractFallbackGlyph(string? displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return "A";
+        }
+
+        return char.ToUpperInvariant(displayName.Trim()[0]).ToString();
+    }
+
+    private static IBrush ParseBrush(string colorHex)
+    {
+        return Color.TryParse(colorHex, out var color)
+            ? new SolidColorBrush(color)
+            : new SolidColorBrush(Color.Parse("#007AFF"));
+    }
+}
