@@ -35,6 +35,72 @@ public class ComplianceSmokeTests
 
         var gitignore = File.ReadAllText(Path.Combine(root, ".gitignore"));
         Assert.Contains(".superpowers/", gitignore);
+        Assert.Contains(".artifacts/", gitignore);
+        Assert.Contains("dist/", gitignore);
+    }
+
+    [Fact]
+    public void Repository_HasNoLegacySTranslateArtifactsAndIncludesPackagingPipeline()
+    {
+        var root = FindRepoRoot();
+
+        string[] forbiddenLegacyFiles =
+        [
+            "Sponsor.md",
+            Path.Combine("src", "STranslate.slnx"),
+            Path.Combine("images", "wechatpay.jpg"),
+            Path.Combine("images", "alipay.jpg"),
+            Path.Combine("images", "telegram_group.jpg"),
+            "build.ps1",
+            "post_build.ps1",
+            Path.Combine(".github", "workflows", "dotnet.yml")
+        ];
+
+        foreach (var relativePath in forbiddenLegacyFiles)
+        {
+            Assert.False(
+                File.Exists(Path.Combine(root, relativePath)),
+                $"Legacy STranslate file should have been removed: {relativePath}");
+        }
+
+        string[] forbiddenLegacyDirs =
+        [
+            Path.Combine("src", "STranslate"),
+            Path.Combine("src", "STranslate.Host"),
+            Path.Combine("src", "STranslate.Plugin"),
+            Path.Combine("src", "Plugins"),
+            Path.Combine("src", "Tests")
+        ];
+
+        foreach (var relativePath in forbiddenLegacyDirs)
+        {
+            Assert.False(
+                Directory.Exists(Path.Combine(root, relativePath)),
+                $"Legacy STranslate directory should have been removed: {relativePath}");
+        }
+
+        string[] requiredFiles =
+        [
+            "LICENSE",
+            "ACKNOWLEDGMENTS.md",
+            "README.md",
+            "README_ZH.md",
+            Path.Combine("scripts", "packaging", "package-windows.ps1"),
+            Path.Combine("scripts", "packaging", "package-macos.sh"),
+            Path.Combine("scripts", "packaging", "package-linux.sh"),
+            Path.Combine(".github", "workflows", "ci-and-release.yml")
+        ];
+
+        foreach (var relativePath in requiredFiles)
+        {
+            Assert.True(
+                File.Exists(Path.Combine(root, relativePath)),
+                $"Required AI-Translate repository file is missing: {relativePath}");
+        }
+
+        var license = File.ReadAllText(Path.Combine(root, "LICENSE"));
+        Assert.Contains("zggsong", license);
+        Assert.Contains("AI-Translate", license);
     }
 
     [Theory]

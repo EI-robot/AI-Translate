@@ -6,6 +6,8 @@ obj/
 *.user
 .idea/
 .dist/
+dist/
+.artifacts/
 
 packages/
 
