@@ -116,7 +116,7 @@ public sealed class LinuxTtsService : IPlatformTtsService
                 // Ignore stream read cancellation after exit.
             }
 
-            return true;
+            return process.ExitCode == 0;
         }
         catch (OperationCanceledException)
         {

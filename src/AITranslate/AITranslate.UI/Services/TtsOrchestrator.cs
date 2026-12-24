@@ -61,18 +61,31 @@ public sealed class TtsOrchestrator : ITtsOrchestrator
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Cancel any previously active speech so utterances do not overlap.
-        await CancelAndStopActiveSpeechAsync(CancellationToken.None).ConfigureAwait(false);
-
+        // Atomically replace any active speech CTS and stop previous playback so utterances do not overlap.
         var speechCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        CancellationTokenSource? previous;
         lock (_stateLock)
         {
+            previous = _activeSpeechCts;
             _activeSpeechCts = speechCts;
         }
 
         var token = speechCts.Token;
         try
         {
+            CancelCtsSafe(previous);
+            await StopBackendsAsync(CancellationToken.None).ConfigureAwait(false);
+
+            if (token.IsCancellationRequested)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                return;
+            }
+
             var config = _configProvider();
             if (config.TtsMode == TtsMode.LlmApi &&
                 TryResolveTtsProvider(config, out var provider) &&
@@ -151,18 +164,29 @@ public sealed class TtsOrchestrator : ITtsOrchestrator
             _activeSpeechCts = null;
         }
 
-        if (previous is not null)
+        CancelCtsSafe(previous);
+        await StopBackendsAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void CancelCtsSafe(CancellationTokenSource? cts)
+    {
+        if (cts is null)
         {
-            try
-            {
-                previous.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // Already disposed by completing SpeakAsync.
-            }
+            return;
         }
 
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed by completing SpeakAsync.
+        }
+    }
+
+    private async Task StopBackendsAsync(CancellationToken cancellationToken)
+    {
         try
         {
             await _offlineTts.StopAsync(cancellationToken).ConfigureAwait(false);

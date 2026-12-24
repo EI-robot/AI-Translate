@@ -119,6 +119,25 @@ public sealed class TtsOrchestratorTests : IDisposable
     }
 
     [Fact]
+    public async Task SpeakAsync_WhenLlmApiMode_WhenAudioPlayerThrows_FallsBackToPlatformTtsService()
+    {
+        var config = CreateConfig(TtsMode.LlmApi, ttsProviderId: "openai-tts");
+        var offlineTts = new RecordingPlatformTtsService();
+        var llmTts = new RecordingLlmTtsAdapter([0x49, 0x44, 0x33, 0x04]);
+        var audioPlayer = new RecordingAudioPlayer(exceptionToThrow: new InvalidOperationException("No OS audio player available."));
+
+        var orchestrator = new TtsOrchestrator(offlineTts, llmTts, audioPlayer, () => config);
+
+        await orchestrator.SpeakAsync("Playback fallback", "zh-CN");
+
+        Assert.Equal(1, llmTts.SynthesizeCallCount);
+        Assert.Equal(1, audioPlayer.PlayCallCount);
+        Assert.Equal(1, offlineTts.SpeakCallCount);
+        Assert.Equal("Playback fallback", offlineTts.LastText);
+        Assert.Equal("zh-CN", offlineTts.LastLanguageCode);
+    }
+
+    [Fact]
     public async Task StopAsync_CancelsInFlightOfflineSpeech()
     {
         var config = CreateConfig(TtsMode.SystemOffline, ttsProviderId: null);
@@ -331,6 +350,13 @@ public sealed class TtsOrchestratorTests : IDisposable
 
     private sealed class RecordingAudioPlayer : IAudioPlayer
     {
+        private readonly Exception? _exceptionToThrow;
+
+        public RecordingAudioPlayer(Exception? exceptionToThrow = null)
+        {
+            _exceptionToThrow = exceptionToThrow;
+        }
+
         public int PlayCallCount { get; private set; }
         public int StopCallCount { get; private set; }
         public byte[]? LastPlayedBytes { get; private set; }
@@ -339,6 +365,12 @@ public sealed class TtsOrchestratorTests : IDisposable
         {
             PlayCallCount++;
             LastPlayedBytes = audioBytes;
+
+            if (_exceptionToThrow is not null)
+            {
+                return Task.FromException(_exceptionToThrow);
+            }
+
             return Task.CompletedTask;
         }
 
