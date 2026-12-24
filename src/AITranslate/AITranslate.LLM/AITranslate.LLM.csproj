@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AITranslate.Core\AITranslate.Core.csproj" />
+  </ItemGroup>
+</Project>

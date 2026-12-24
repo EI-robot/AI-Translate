@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AITranslate.Core/AITranslate.Core.csproj" />
+  <Project Path="AITranslate.LLM/AITranslate.LLM.csproj" />
+  <Project Path="AITranslate.Tests/AITranslate.Tests.csproj" />
+</Solution>
