@@ -94,6 +94,7 @@ Compress-Archive -Path (Join-Path $stagingDir "*") -DestinationPath $zipPath -Fo
 $vpkCmd = Get-Command vpk -ErrorAction SilentlyContinue
 if ($null -ne $vpkCmd) {
     Write-Host "==> Packaging Velopack Windows installer via vpk..."
+    $icoPath = Join-Path $repoRoot "src\AITranslate\AITranslate.Desktop\Assets\app-icon.ico"
     $vpkArgs = @(
         "pack",
         "--packId", "AI-Translate",
@@ -105,6 +106,9 @@ if ($null -ne $vpkCmd) {
         "--outputDir", $resolvedOutput,
         "--runtime", $Runtime
     )
+    if (Test-Path $icoPath) {
+        $vpkArgs += @("--icon", $icoPath)
+    }
 
     if (-not [string]::IsNullOrWhiteSpace($vpkSignParams)) {
         $vpkArgs += @("--signParams", $vpkSignParams)

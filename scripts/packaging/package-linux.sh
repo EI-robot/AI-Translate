@@ -65,13 +65,13 @@ if command -v dpkg-deb >/dev/null 2>&1; then
     "$DEB_ROOT/opt/ai-translate" \
     "$DEB_ROOT/usr/bin" \
     "$DEB_ROOT/usr/share/applications" \
-    "$DEB_ROOT/usr/share/icons/hicolor/64x64/apps"
+    "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
 
   cp -R "$PUBLISH_DIR"/. "$DEB_ROOT/opt/ai-translate/"
   ln -sf /opt/ai-translate/AITranslate.Desktop "$DEB_ROOT/usr/bin/ai-translate"
 
   if [[ -f "$ICON_PNG" ]]; then
-    cp "$ICON_PNG" "$DEB_ROOT/usr/share/icons/hicolor/64x64/apps/ai-translate.png"
+    cp "$ICON_PNG" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/ai-translate.png"
   fi
 
   cat > "$DEB_ROOT/usr/share/applications/ai-translate.desktop" <<'EOF'

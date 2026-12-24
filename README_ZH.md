@@ -1,5 +1,9 @@
 <div align="center">
 
+<p>
+  <img src="./assets/logo.png" alt="AI-Translate Logo" width="128" />
+</p>
+
 <h1>AI-Translate</h1>
 
 [**English**](./README.md) | **简体中文**
