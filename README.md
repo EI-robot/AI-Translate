@@ -1,93 +1,61 @@
 <div align="center">
 
-<p>
-<a href="https://github.com/STranslate/STranslate" target="_blank">
-<img align="center" alt="STranslate" width="200" src="./images/favicon.svg" />
-</a>
-</p>
-<p>
-<a href="https://github.com/STranslate/STranslate/blob/main/LICENSE" target="_self">
- <img alt="Latest GitHub release" src="https://img.shields.io/github/license/ZGGSONG/STranslate" />
-</a>
-<a href="https://github.com/STranslate/STranslate/releases/latest" target="_blank">
- <img alt="Latest GitHub release" src="https://img.shields.io/github/release/ZGGSONG/STranslate.svg" />
-</a>
-<a href="https://github.com/STranslate/STranslate/releases" target="_self">
- <img alt="Downloads" src="https://img.shields.io/github/downloads/ZGGSONG/STranslate/total" />
-</a>
-<a href="https://github.com/STranslate/STranslate/discussions" target="_self">
- <img alt="Discussions" src="https://img.shields.io/github/discussions/ZGGSONG/STranslate" />
-</a>
-</p>
-
-<h1 align="center">STranslate 2.0</h1>
+<h1>AI-Translate</h1>
 
 **English** | [**简体中文**](./README_ZH.md)
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/15843" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/15843" alt="STranslate%2FSTranslate | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
-  </a>
+<p>A cross-platform, <strong>macOS Bob-style</strong> AI translation desktop application built with <strong>.NET 10</strong> and <strong>Avalonia UI</strong>, featuring a unified multi-provider LLM Hub.</p>
 
-  <a href="https://hellogithub.com/repository/STranslate/STranslate" target="_blank">
-    <img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=2af2034bb1e84122aac1d39046be20ec&claim_uid=WnBC6wua27iPR9t&theme=neutral" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" />
-  </a>
+<p>
+  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" /></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4" />
+  <img alt="Avalonia UI" src="https://img.shields.io/badge/UI-Avalonia%2011-8B5CF6" />
 </p>
-
-<p align="center">A <strong>ready-to-go</strong> translation and OCR tool developed with WPF.</p>
 
 </div>
 
-## Access
+## Highlights
 
-| Overseas | Domestic |
-| :--: | :--: |
-| **[Github](https://github.com/STranslate/STranslate)** | **[Gitee](https://gitee.com/zggsong/STranslate)** |
+- **Unified LLM Hub (11 Built-in Providers + Custom)**:
+  - **Native Protocols**: Google Gemini (`streamGenerateContent`), Anthropic Claude (`Messages API`), OpenAI (`Chat Completions` & `Responses API`), Ollama (local model discovery).
+  - **One-Click OpenAI-Compatible Presets**: DeepSeek, Qwen (DashScope), Doubao (Volcengine Ark), SiliconFlow, OpenRouter, Groq, Zhipu GLM, plus custom endpoints.
+- **Built for AI Translation**:
+  - Parallel multi-model streaming cards with latency (`ms`) and token usage metrics.
+  - Automatic reasoning-model `<think>` / `reasoning_content` / Gemini `thought` separation with collapsible thinking chips and pure one-click translation copy.
+  - Scene prompts (`Translate`, `Academic`, `Polish`, `Explain`) and customizable **Glossary** injection.
+  - Offline language detection with Bob-style auto-flip (`zh-CN ⇄ en`, customizable).
+  - Shared API keys for VLM screenshot OCR / 1-step image translation (single primary VLM selector).
+- **macOS Bob-Style Cross-Platform UI**:
+  - Built on Avalonia UI (`Light` / `Dark` adaptive `BobDesignTokens`) with runtime `zh-CN` / `en-US` switching and 1-step onboarding.
+  - Designed for Windows, macOS, and Linux desktop installers (M3) and future mobile sharing the same `.NET 10` Core + LLM + UI layers (M4).
 
-## Installation
+## Quick Start
 
-Download the latest [Release](https://github.com/STranslate/STranslate/releases) version and extract it to use.
+**Prerequisites**: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
-## Usage
+```powershell
+# Run the full Core + LLM + UI test suite
+dotnet test src/AITranslate/AITranslate.slnx
 
-[Document](https://stranslate.zggsong.com)
+# Launch the Bob-style Avalonia desktop app
+dotnet run --project src/AITranslate/AITranslate.Desktop/AITranslate.Desktop.csproj
+```
 
-## Discussion
+## Roadmap
 
-If you have questions, please go to [Discussions](https://github.com/STranslate/STranslate/discussions) for discussion.
+- [x] **M1**: MIT compliance & tribute foundation, zero-OS-dependency `AITranslate.Core` & unified `AITranslate.LLM` Hub (4 protocols, 11 presets, reasoning splitter, parallel pipeline, SQLite history)
+- [x] **M2**: macOS Bob-style Avalonia UI (`MainWindow`, `ResultCard`, 6-tab `SettingsWindow`, 1-step Onboarding, `HistoryWindow`, Light/Dark themes, `zh-CN`/`en-US` i18n)
+- [ ] **M3**: Windows / macOS / Linux native system integration (global hotkeys, hotkey text selection, OS offline TTS, VLM screenshot translate, OS secure key storage, GitHub Actions `.exe` / `.dmg` / `.AppImage` / `.deb` installers)
+- [ ] **M4**: Android (`.apk`) & iOS (`.ipa`) mobile targets sharing `Core`, `LLM`, and `UI`
 
-> If you want to join the user exchange group, you can scan the QR code below
+## Acknowledgments & Tribute
 
-<img src="./images/telegram_group.jpg" Width="160" />
+**AI-Translate** is inspired by and derived from the open-source project [**STranslate**](https://github.com/STranslate/STranslate), created by [**zggsong**](https://github.com/zggsong) under the MIT License.
 
-## Support the project
+We extend our sincere gratitude to `zggsong` and all `STranslate` contributors for their outstanding work. See [ACKNOWLEDGMENTS.md](./ACKNOWLEDGMENTS.md) for full attribution details.
 
-<a href="https://jb.gg/OpenSourceSupport"><img src="./images/jb_beam.svg" /></a>
+## License
 
-## Donations
-
-If you like it, you can buy the author a cup of coffee.
-
-> Thank you to those who rewarded me [Sponsor List](Sponsor.md)
-
-| WeChat | Alipay |
-| :--: | :--: |
-|![wehcatpay](./images/wechatpay.jpg) | ![alipay](./images/alipay.jpg) |
-
-## Author & Maintainer
-
-**STranslate**
-
-Copyright © [zggsong](https://github.com/zggsong)
-
-- Original author: [zggsong](https://github.com/zggsong)
-- Organization: [STranslate](https://github.com/STranslate)
-- License: [MIT](./LICENSE)
-
-> [Website](https://stranslate.zggsong.com) [Blog](https://www.zggsong.com)
-
-
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=STranslate/STranslate&type=Date)](https://star-history.dera.page/#STranslate/STranslate&Date)
-
+Released under the [MIT License](./LICENSE).
+- Original work: `Copyright © 2022 zggsong zggsong@foxmail.com`
+- AI-Translate derivative work: `Copyright © 2026 EI-robot (AI-Translate)`
