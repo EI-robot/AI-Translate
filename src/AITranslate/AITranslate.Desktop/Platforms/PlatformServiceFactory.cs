@@ -81,4 +81,24 @@ public static class PlatformServiceFactory
 
         return new StubPlatformSelectionService();
     }
+
+    public static IPlatformScreenCaptureService CreateScreenCaptureService()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new WindowsScreenCaptureService();
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return new MacOsScreenCaptureService();
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            return new LinuxScreenCaptureService();
+        }
+
+        return new StubPlatformScreenCaptureService();
+    }
 }

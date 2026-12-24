@@ -287,6 +287,32 @@
         </Grid>
       </Border>
 
+      <!-- Screenshot VLM Guidance Banner -->
+      <Border IsVisible="{Binding HasScreenshotNotice}"
+              Background="{DynamicResource BobCardBg}"
+              BorderBrush="{DynamicResource BobAccentBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource BobRadiusCard}"
+              Padding="{DynamicResource BobPaddingCard}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding ScreenshotNotice}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     Foreground="{DynamicResource BobTextPrimary}"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center" />
+          <Button Grid.Column="1"
+                  Command="{Binding RequestOpenSettingsCommand}"
+                  Content="{DynamicResource Main.ConfigureNow}"
+                  Background="{DynamicResource BobAccentBrush}"
+                  Foreground="{DynamicResource BobPillActiveFg}"
+                  FontSize="{DynamicResource BobFontSizeCaption}"
+                  Padding="10,5"
+                  CornerRadius="{DynamicResource BobRadiusBadge}"
+                  Margin="8,0,0,0" />
+        </Grid>
+      </Border>
+
       <!-- Multi-Model ResultCard Vertical Stack -->
       <ScrollViewer MaxHeight="440"
                     VerticalScrollBarVisibility="Auto">

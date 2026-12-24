@@ -129,6 +129,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasEnabledProviders;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasScreenshotNotice))]
+    private string? _screenshotNotice;
+
+    public bool HasScreenshotNotice => !string.IsNullOrWhiteSpace(ScreenshotNotice);
+
     public int CharacterCount => SourceText?.Length ?? 0;
 
     public bool HasSourceText => !string.IsNullOrWhiteSpace(SourceText);
@@ -260,6 +266,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             DetectedLanguageLabel = FormatLanguageBadge(detectedSource);
             EffectiveTargetLanguage = effectiveTarget;
             HasEnabledProviders = enabledProviders.Count > 0;
+            ScreenshotNotice = null;
             IsTranslating = enabledProviders.Count > 0;
 
             Cards.Clear();
@@ -318,6 +325,137 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
         {
             // Expected when a newer translation supersedes the previous request.
+        }
+        finally
+        {
+            _uiDispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref _translationVersion) == version)
+                {
+                    IsTranslating = false;
+                }
+            });
+
+            if (ReferenceEquals(_batchCts, linkedCts))
+            {
+                _batchCts = null;
+            }
+
+            linkedCts.Dispose();
+        }
+    }
+
+    public async Task TranslateScreenshotAsync(
+        byte[] pngBytes,
+        string mimeType = "image/png",
+        CancellationToken cancellationToken = default)
+    {
+        if (pngBytes is null || pngBytes.Length == 0)
+        {
+            return;
+        }
+
+        CancelInFlightTranslations();
+
+        var version = Interlocked.Increment(ref _translationVersion);
+        var config = _appState.Config;
+        var primaryVlmId = config.PrimaryVlmProviderId;
+
+        var vlmProvider = string.IsNullOrWhiteSpace(primaryVlmId)
+            ? null
+            : config.Providers.FirstOrDefault(p =>
+                string.Equals(p.Id, primaryVlmId, StringComparison.OrdinalIgnoreCase));
+
+        // Review Focus #3: show a clear localized guidance banner without throwing or invoking any adapter.
+        if (vlmProvider is null || !vlmProvider.IsEnabled)
+        {
+            var guidance = _appState.Localization.GetString("Screenshot.NoPrimaryVlm");
+            _uiDispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref _translationVersion) != version)
+                {
+                    return;
+                }
+
+                IsTranslating = false;
+                Cards.Clear();
+                ScreenshotNotice = guidance;
+            });
+            return;
+        }
+
+        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _batchCts = linkedCts;
+
+        var sourceLang = SourceLanguage;
+        var targetLang = TargetLanguage;
+        var sceneId = SelectedSceneId;
+
+        var (_, effectiveTarget) = LanguageDetector.ResolveTargetLanguage(
+            null,
+            sourceLang,
+            targetLang,
+            config.PrimaryLanguage,
+            config.SecondaryLanguage);
+
+        var imageCopy = pngBytes.ToArray();
+        var effectiveMimeType = string.IsNullOrWhiteSpace(mimeType) ? "image/png" : mimeType;
+
+        TranslationCardViewModel? screenshotCard = null;
+
+        _uiDispatcher.Post(() =>
+        {
+            if (Volatile.Read(ref _translationVersion) != version)
+            {
+                return;
+            }
+
+            ScreenshotNotice = null;
+            EffectiveTargetLanguage = effectiveTarget;
+            HasEnabledProviders = true;
+            IsTranslating = true;
+
+            Cards.Clear();
+            screenshotCard = new TranslationCardViewModel(
+                providerId: vlmProvider.Id,
+                presetId: vlmProvider.PresetId,
+                displayName: vlmProvider.DisplayName,
+                model: vlmProvider.Model,
+                sortOrder: vlmProvider.SortOrder,
+                clipboardService: _clipboardService,
+                ttsService: _ttsService,
+                retryHandler: _ => TranslateScreenshotAsync(imageCopy, effectiveMimeType),
+                targetLanguage: effectiveTarget,
+                ttsOrchestrator: _ttsOrchestrator);
+            Cards.Add(screenshotCard);
+        });
+
+        try
+        {
+            await _translationPipeline.TranslateImageAsync(
+                imageBytes: imageCopy,
+                mimeType: effectiveMimeType,
+                promptText: null,
+                sourceLanguage: sourceLang,
+                targetLanguage: targetLang,
+                sceneId: sceneId,
+                onUpdate: update =>
+                {
+                    _uiDispatcher.Post(() =>
+                    {
+                        if (Volatile.Read(ref _translationVersion) != version)
+                        {
+                            return;
+                        }
+
+                        screenshotCard?.ApplyUpdate(update);
+                    });
+                },
+                cancellationToken: linkedCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
+        {
+            // Expected when superseded by a newer translation request.
         }
         finally
         {
@@ -451,6 +589,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CancelInFlightTranslations();
         Interlocked.Increment(ref _translationVersion);
         IsTranslating = false;
+        ScreenshotNotice = null;
         SourceText = string.Empty;
         DetectedLanguageLabel = "AUTO";
         Cards.Clear();
@@ -549,6 +688,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _uiDispatcher.Post(() =>
         {
             HasEnabledProviders = !_appState.NeedsOnboarding;
+            if (HasScreenshotNotice
+                && !string.IsNullOrWhiteSpace(updatedConfig.PrimaryVlmProviderId)
+                && updatedConfig.Providers.Any(p =>
+                    p.IsEnabled && string.Equals(p.Id, updatedConfig.PrimaryVlmProviderId, StringComparison.OrdinalIgnoreCase)))
+            {
+                ScreenshotNotice = null;
+            }
             SyncScenesFromConfig(updatedConfig);
 
             if (!Scenes.Any(s => string.Equals(s.Id, SelectedSceneId, StringComparison.OrdinalIgnoreCase)))

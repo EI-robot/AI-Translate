@@ -33,6 +33,8 @@ public sealed class AppStateService
 
     public AppConfig Config { get; private set; }
 
+    public LocalizationService Localization => _localizationService;
+
     public bool NeedsOnboarding => !Config.Providers.Any(p => p.IsEnabled);
 
     public event EventHandler<AppConfig>? ConfigChanged;

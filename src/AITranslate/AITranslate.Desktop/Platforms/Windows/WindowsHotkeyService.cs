@@ -245,17 +245,16 @@ public sealed class WindowsHotkeyService : IPlatformHotkeyService, IDisposable
             return func();
         }
 
-        T result = default!;
-        using var done = new ManualResetEventSlim(false);
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _commands.Enqueue(() =>
         {
             try
             {
-                result = func();
+                tcs.TrySetResult(func());
             }
-            finally
+            catch (Exception ex)
             {
-                done.Set();
+                tcs.TrySetException(ex);
             }
         });
 
@@ -264,8 +263,9 @@ public sealed class WindowsHotkeyService : IPlatformHotkeyService, IDisposable
             return default!;
         }
 
-        done.Wait(TimeSpan.FromSeconds(2));
-        return result;
+        return tcs.Task.Wait(TimeSpan.FromSeconds(2)) && tcs.Task.IsCompletedSuccessfully
+            ? tcs.Task.Result
+            : default!;
     }
 
     private static uint ToWin32Modifiers(HotkeyModifiers modifiers)

@@ -23,6 +23,7 @@ public sealed partial class App : Application
     private HistoryWindow? _historyWindow;
     private bool _isExiting;
     private int _selectionInFlight;
+    private int _screenshotInFlight;
 
     public DesktopServiceContainer? Services { get; private set; }
 
@@ -121,6 +122,7 @@ public sealed partial class App : Application
 
         mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
         mainViewModel.OpenHistoryRequested += (_, _) => ShowOrActivateHistoryWindow(services, mainViewModel, mainWindow);
+        mainViewModel.ScreenshotTranslateRequested += (_, _) => _ = TriggerScreenshotTranslateAsync(services);
 
         return mainWindow;
     }
@@ -151,7 +153,7 @@ public sealed partial class App : Application
         services.HotkeyService.Register(
             HotkeyIdScreenshotTranslate,
             hotkeys.ScreenshotTranslate,
-            () => Dispatcher.UIThread.Post(TriggerScreenshotTranslate));
+            () => _ = TriggerScreenshotTranslateAsync(services));
     }
 
     private async Task TriggerSelectionTranslateAsync(DesktopServiceContainer services)
@@ -191,23 +193,57 @@ public sealed partial class App : Application
         }
     }
 
-    private void TriggerScreenshotTranslate()
+    private async Task TriggerScreenshotTranslateAsync(DesktopServiceContainer services)
     {
-        var window = EnsureMainWindow();
-        if (window is null)
+        if (Interlocked.Exchange(ref _screenshotInFlight, 1) != 0)
         {
             return;
         }
 
-        ShowAndActivateWindow(window);
-        _mainViewModel?.RequestScreenshotTranslateCommand.Execute(null);
+        try
+        {
+            var pngBytes = await services.ScreenCaptureService.CaptureRegionPngAsync().ConfigureAwait(false);
+            if (pngBytes is null || pngBytes.Length == 0)
+            {
+                return;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                var window = EnsureMainWindow();
+                if (window is null)
+                {
+                    return;
+                }
+
+                ShowAndActivateWindow(window);
+                if (_mainViewModel is not null)
+                {
+                    _ = _mainViewModel.TranslateScreenshotAsync(pngBytes);
+                }
+            });
+        }
+        catch
+        {
+            // Never crash app on screenshot capture errors.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _screenshotInFlight, 0);
+        }
     }
 
     private void OnTrayIconClicked(object? sender, EventArgs e) => ToggleMainWindowVisibility();
 
     private void OnTrayShowHideClick(object? sender, EventArgs e) => ToggleMainWindowVisibility();
 
-    private void OnTrayScreenshotTranslateClick(object? sender, EventArgs e) => TriggerScreenshotTranslate();
+    private void OnTrayScreenshotTranslateClick(object? sender, EventArgs e)
+    {
+        if (Services is not null)
+        {
+            _ = TriggerScreenshotTranslateAsync(Services);
+        }
+    }
 
     private void OnTraySettingsClick(object? sender, EventArgs e)
     {

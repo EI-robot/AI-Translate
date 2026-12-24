@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AITranslate.Desktop.Views.ScreenCaptureOverlayWindow"
+        Title="Screen Capture"
+        SystemDecorations="None"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Cursor="Cross"
+        Focusable="True"
+        KeyDown="OnOverlayKeyDown">
+  <Grid>
+    <Canvas x:Name="OverlayCanvas"
+            Background="#55000000"
+            PointerPressed="OnOverlayPointerPressed"
+            PointerMoved="OnOverlayPointerMoved"
+            PointerReleased="OnOverlayPointerReleased">
+      <Border x:Name="SelectionBorder"
+              IsVisible="False"
+              IsHitTestVisible="False"
+              BorderBrush="#007AFF"
+              BorderThickness="2"
+              Background="#22007AFF" />
+
+      <Border x:Name="DimensionBadge"
+              IsVisible="False"
+              IsHitTestVisible="False"
+              Background="#D91C1C1E"
+              CornerRadius="4"
+              Padding="7,3">
+        <TextBlock x:Name="DimensionText"
+                   Foreground="White"
+                   FontSize="12"
+                   FontWeight="SemiBold" />
+      </Border>
+    </Canvas>
+
+    <Border HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,24,0,0"
+            Background="#D91C1C1E"
+            CornerRadius="8"
+            Padding="14,7"
+            IsHitTestVisible="False">
+      <TextBlock Text="{DynamicResource Screenshot.DragHint}"
+                 Foreground="White"
+                 FontSize="13"
+                 FontWeight="Medium" />
+    </Border>
+  </Grid>
+</Window>

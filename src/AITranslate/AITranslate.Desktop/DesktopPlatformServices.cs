@@ -46,7 +46,7 @@ public sealed class DesktopServiceContainer : IDisposable
         ClipboardService = new AvaloniaPlatformClipboardService();
         HotkeyService = PlatformServiceFactory.CreateHotkeyService();
         SelectionService = PlatformServiceFactory.CreateSelectionService(ClipboardService);
-        ScreenCaptureService = new StubPlatformScreenCaptureService();
+        ScreenCaptureService = PlatformServiceFactory.CreateScreenCaptureService();
         TrayService = new StubPlatformTrayService();
         TtsService = PlatformServiceFactory.CreateTtsService();
         AudioPlayer = PlatformServiceFactory.CreateAudioPlayer();

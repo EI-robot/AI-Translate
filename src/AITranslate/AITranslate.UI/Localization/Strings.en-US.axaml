@@ -48,6 +48,8 @@
   <x:String x:Key="Main.AutoDetect">Auto Detect</x:String>
   <x:String x:Key="Main.SceneSelector">Scene</x:String>
   <x:String x:Key="Main.ScreenshotOcr">Screenshot OCR</x:String>
+  <x:String x:Key="Screenshot.NoPrimaryVlm">No default Screenshot OCR model is configured or enabled. Open Settings → Providers to enable a vision-capable model and set it as the default Screenshot OCR model.</x:String>
+  <x:String x:Key="Screenshot.DragHint">Drag to select a region · Esc or Right-click to cancel</x:String>
   <x:String x:Key="Main.NoProviderHint">No active AI provider configured yet.</x:String>
   <x:String x:Key="Main.ConfigureNow">Configure Now</x:String>
   <x:String x:Key="Main.Translating">Translating...</x:String>
