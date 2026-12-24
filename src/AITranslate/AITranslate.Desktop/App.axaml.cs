@@ -1,15 +1,21 @@
+using AITranslate.UI.ViewModels;
 using AITranslate.UI.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 
 namespace AITranslate.Desktop;
 
 public sealed partial class App : Application
 {
+    private IClassicDesktopStyleApplicationLifetime? _desktop;
+    private MainWindow? _mainWindow;
+    private MainWindowViewModel? _mainViewModel;
     private SettingsWindow? _settingsWindow;
     private HistoryWindow? _historyWindow;
+    private bool _isExiting;
 
     public DesktopServiceContainer? Services { get; private set; }
 
@@ -22,13 +28,19 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            _desktop = desktop;
+
             var services = new DesktopServiceContainer();
             Services = services;
 
             services.InitializeAsync().GetAwaiter().GetResult();
             services.AppState.ApplyPreferences();
 
-            desktop.Exit += (_, _) => services.Dispose();
+            desktop.Exit += (_, _) =>
+            {
+                _isExiting = true;
+                services.Dispose();
+            };
 
             if (services.AppState.NeedsOnboarding)
             {
@@ -36,6 +48,7 @@ public sealed partial class App : Application
             }
             else
             {
+                desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 desktop.MainWindow = CreateMainWindow(services);
             }
         }
@@ -56,6 +69,7 @@ public sealed partial class App : Application
             MinWidth = 460,
             MinHeight = 480,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Icon = TryLoadAppWindowIcon(),
             Content = new OnboardingView
             {
                 DataContext = viewModel
@@ -64,6 +78,7 @@ public sealed partial class App : Application
 
         viewModel.OnboardingCompleted += (_, _) =>
         {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var mainWindow = CreateMainWindow(services);
             desktop.MainWindow = mainWindow;
             mainWindow.Show();
@@ -73,12 +88,25 @@ public sealed partial class App : Application
         return window;
     }
 
-    private Window CreateMainWindow(DesktopServiceContainer services)
+    private MainWindow CreateMainWindow(DesktopServiceContainer services)
     {
         var mainViewModel = services.CreateMainWindowViewModel();
         var mainWindow = new MainWindow
         {
-            DataContext = mainViewModel
+            DataContext = mainViewModel,
+            Icon = TryLoadAppWindowIcon()
+        };
+
+        _mainViewModel = mainViewModel;
+        _mainWindow = mainWindow;
+
+        mainWindow.Closing += (_, e) =>
+        {
+            if (!_isExiting)
+            {
+                e.Cancel = true;
+                mainWindow.Hide();
+            }
         };
 
         mainViewModel.OpenSettingsRequested += (_, _) => ShowOrActivateSettingsWindow(services);
@@ -87,23 +115,126 @@ public sealed partial class App : Application
         return mainWindow;
     }
 
+    private void OnTrayIconClicked(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+
+    private void OnTrayShowHideClick(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+
+    private void OnTrayScreenshotTranslateClick(object? sender, EventArgs e)
+    {
+        var window = EnsureMainWindow();
+        if (window is null)
+        {
+            return;
+        }
+
+        ShowAndActivateWindow(window);
+        _mainViewModel?.RequestScreenshotTranslateCommand.Execute(null);
+    }
+
+    private void OnTraySettingsClick(object? sender, EventArgs e)
+    {
+        if (Services is not null)
+        {
+            ShowOrActivateSettingsWindow(Services);
+        }
+    }
+
+    private void OnTrayExitClick(object? sender, EventArgs e)
+    {
+        _isExiting = true;
+        _desktop?.Shutdown();
+    }
+
+    private void ToggleMainWindowVisibility()
+    {
+        var window = _mainWindow ?? _desktop?.MainWindow;
+        if (window is null)
+        {
+            window = EnsureMainWindow();
+            if (window is null)
+            {
+                return;
+            }
+
+            ShowAndActivateWindow(window);
+            return;
+        }
+
+        if (window.IsVisible && window.WindowState != WindowState.Minimized)
+        {
+            window.Hide();
+        }
+        else
+        {
+            ShowAndActivateWindow(window);
+        }
+    }
+
+    private MainWindow? EnsureMainWindow()
+    {
+        if (_mainWindow is not null)
+        {
+            return _mainWindow;
+        }
+
+        if (Services is null || _desktop is null)
+        {
+            return null;
+        }
+
+        _desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var mainWindow = CreateMainWindow(Services);
+        _desktop.MainWindow = mainWindow;
+        return mainWindow;
+    }
+
+    private static void ShowAndActivateWindow(Window window)
+    {
+        if (!window.IsVisible)
+        {
+            window.Show();
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+    }
+
+    private static WindowIcon? TryLoadAppWindowIcon()
+    {
+        try
+        {
+            var uri = new Uri("avares://AITranslate.Desktop/Assets/app-icon.png");
+            if (AssetLoader.Exists(uri))
+            {
+                using var stream = AssetLoader.Open(uri);
+                return new WindowIcon(stream);
+            }
+        }
+        catch
+        {
+            // Ignore icon load failures in headless/test environments.
+        }
+
+        return null;
+    }
+
     private void ShowOrActivateSettingsWindow(DesktopServiceContainer services)
     {
         if (_settingsWindow is not null)
         {
-            if (_settingsWindow.WindowState == WindowState.Minimized)
-            {
-                _settingsWindow.WindowState = WindowState.Normal;
-            }
-
-            _settingsWindow.Activate();
+            ShowAndActivateWindow(_settingsWindow);
             return;
         }
 
         var settingsViewModel = services.CreateSettingsWindowViewModel();
         var settingsWindow = new SettingsWindow
         {
-            DataContext = settingsViewModel
+            DataContext = settingsViewModel,
+            Icon = TryLoadAppWindowIcon()
         };
 
         settingsWindow.Closed += (_, _) =>
@@ -117,18 +248,13 @@ public sealed partial class App : Application
 
     private void ShowOrActivateHistoryWindow(
         DesktopServiceContainer services,
-        AITranslate.UI.ViewModels.MainWindowViewModel mainViewModel,
+        MainWindowViewModel mainViewModel,
         Window mainWindow)
     {
         if (_historyWindow is not null)
         {
-            if (_historyWindow.WindowState == WindowState.Minimized)
-            {
-                _historyWindow.WindowState = WindowState.Normal;
-            }
-
-            _historyWindow.Activate();
-            if (_historyWindow.DataContext is AITranslate.UI.ViewModels.HistoryViewModel existingVm)
+            ShowAndActivateWindow(_historyWindow);
+            if (_historyWindow.DataContext is HistoryViewModel existingVm)
             {
                 _ = existingVm.LoadCommand.ExecuteAsync(null);
             }
@@ -139,17 +265,13 @@ public sealed partial class App : Application
         var historyViewModel = services.CreateHistoryViewModel(record =>
         {
             mainViewModel.RestoreFromHistory(record);
-            if (mainWindow.WindowState == WindowState.Minimized)
-            {
-                mainWindow.WindowState = WindowState.Normal;
-            }
-
-            mainWindow.Activate();
+            ShowAndActivateWindow(mainWindow);
         });
 
         var historyWindow = new HistoryWindow
         {
-            DataContext = historyViewModel
+            DataContext = historyViewModel,
+            Icon = TryLoadAppWindowIcon()
         };
 
         historyWindow.Closed += (_, _) => _historyWindow = null;

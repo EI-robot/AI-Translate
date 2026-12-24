@@ -19,6 +19,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly TranslationPipeline _translationPipeline;
     private readonly IPlatformClipboardService _clipboardService;
     private readonly IPlatformTtsService _ttsService;
+    private readonly ITtsOrchestrator _ttsOrchestrator;
     private readonly IUiDispatcher _uiDispatcher;
 
     private readonly bool _isInitialized;
@@ -31,13 +32,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TranslationPipeline translationPipeline,
         IPlatformClipboardService clipboardService,
         IPlatformTtsService ttsService,
-        IUiDispatcher uiDispatcher)
+        IUiDispatcher uiDispatcher,
+        ITtsOrchestrator? ttsOrchestrator = null)
     {
         _appState = appState ?? throw new ArgumentNullException(nameof(appState));
         _translationPipeline = translationPipeline ?? throw new ArgumentNullException(nameof(translationPipeline));
         _clipboardService = clipboardService ?? throw new ArgumentNullException(nameof(clipboardService));
         _ttsService = ttsService ?? throw new ArgumentNullException(nameof(ttsService));
         _uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
+        _ttsOrchestrator = ttsOrchestrator ?? new TtsOrchestrator(
+            _ttsService,
+            llmTtsAdapter: null,
+            audioPlayer: null,
+            appState: _appState);
 
         LanguageOptions =
         [
@@ -267,7 +274,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     clipboardService: _clipboardService,
                     ttsService: _ttsService,
                     retryHandler: c => RetryCardCommand.ExecuteAsync(c),
-                    targetLanguage: effectiveTarget);
+                    targetLanguage: effectiveTarget,
+                    ttsOrchestrator: _ttsOrchestrator);
 
                 cardMap[provider.Id] = card;
                 Cards.Add(card);
@@ -471,7 +479,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ? LanguageDetector.Detect(SourceText)
             : SourceLanguage;
 
-        await _ttsService.SpeakAsync(SourceText, lang, cancellationToken).ConfigureAwait(false);
+        await _ttsOrchestrator.SpeakAsync(SourceText, lang, cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]

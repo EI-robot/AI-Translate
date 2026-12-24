@@ -13,4 +13,22 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
+
+  <TrayIcon.Icons>
+    <TrayIcons>
+      <TrayIcon Icon="/Assets/app-icon.png"
+                ToolTipText="AI-Translate"
+                Clicked="OnTrayIconClicked">
+        <TrayIcon.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Show / Hide" Click="OnTrayShowHideClick" />
+            <NativeMenuItem Header="Screenshot Translate" Click="OnTrayScreenshotTranslateClick" />
+            <NativeMenuItem Header="Settings" Click="OnTraySettingsClick" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Exit" Click="OnTrayExitClick" />
+          </NativeMenu>
+        </TrayIcon.Menu>
+      </TrayIcon>
+    </TrayIcons>
+  </TrayIcon.Icons>
 </Application>

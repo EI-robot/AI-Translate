@@ -12,7 +12,7 @@ public sealed record ConnectionTestResult(
     IReadOnlyList<string>? Models = null,
     string? ErrorMessage = null);
 
-public sealed class LlmGateway
+public sealed class LlmGateway : ILlmTtsAdapter
 {
     private readonly IReadOnlyList<ILlmProtocolAdapter> _adapters;
     private readonly ILlmTtsAdapter? _ttsAdapter;

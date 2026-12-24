@@ -48,7 +48,9 @@ public sealed class DesktopServiceContainer : IDisposable
         ScreenCaptureService = new StubPlatformScreenCaptureService();
         TrayService = new StubPlatformTrayService();
         ClipboardService = new AvaloniaPlatformClipboardService();
-        TtsService = new StubPlatformTtsService();
+        TtsService = PlatformServiceFactory.CreateTtsService();
+        AudioPlayer = PlatformServiceFactory.CreateAudioPlayer();
+        TtsOrchestrator = new TtsOrchestrator(TtsService, LlmGateway, AudioPlayer, AppState);
     }
 
     public string AppDataDirectory { get; }
@@ -70,6 +72,8 @@ public sealed class DesktopServiceContainer : IDisposable
     public IPlatformClipboardService ClipboardService { get; }
     public IPlatformSecureStorage SecureStorage { get; }
     public IPlatformTtsService TtsService { get; }
+    public IAudioPlayer AudioPlayer { get; }
+    public ITtsOrchestrator TtsOrchestrator { get; }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -82,7 +86,7 @@ public sealed class DesktopServiceContainer : IDisposable
         new(AppState, LlmGateway, Localization, UiDispatcher);
 
     public MainWindowViewModel CreateMainWindowViewModel() =>
-        new(AppState, TranslationPipeline, ClipboardService, TtsService, UiDispatcher);
+        new(AppState, TranslationPipeline, ClipboardService, TtsService, UiDispatcher, TtsOrchestrator);
 
     public SettingsWindowViewModel CreateSettingsWindowViewModel() =>
         new(AppState, LlmGateway, Localization, UiDispatcher);
@@ -94,6 +98,7 @@ public sealed class DesktopServiceContainer : IDisposable
     {
         HotkeyService.UnregisterAll();
         TrayService.Hide();
+        _ = TtsOrchestrator.StopAsync();
         _httpClient.Dispose();
     }
 }

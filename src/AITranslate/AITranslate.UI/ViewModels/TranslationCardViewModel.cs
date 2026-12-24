@@ -2,6 +2,7 @@ using AITranslate.Core.Models;
 using AITranslate.Core.Platform;
 using AITranslate.LLM;
 using AITranslate.LLM.Contracts;
+using AITranslate.UI.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,6 +13,7 @@ public sealed partial class TranslationCardViewModel : ObservableObject
 {
     private readonly IPlatformClipboardService _clipboardService;
     private readonly IPlatformTtsService _ttsService;
+    private readonly ITtsOrchestrator? _ttsOrchestrator;
     private readonly Func<TranslationCardViewModel, Task> _retryHandler;
 
     public TranslationCardViewModel(
@@ -23,7 +25,8 @@ public sealed partial class TranslationCardViewModel : ObservableObject
         IPlatformClipboardService clipboardService,
         IPlatformTtsService ttsService,
         Func<TranslationCardViewModel, Task> retryHandler,
-        string targetLanguage = LanguageCode.Auto)
+        string targetLanguage = LanguageCode.Auto,
+        ITtsOrchestrator? ttsOrchestrator = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -36,6 +39,7 @@ public sealed partial class TranslationCardViewModel : ObservableObject
 
         _clipboardService = clipboardService ?? throw new ArgumentNullException(nameof(clipboardService));
         _ttsService = ttsService ?? throw new ArgumentNullException(nameof(ttsService));
+        _ttsOrchestrator = ttsOrchestrator;
         _retryHandler = retryHandler ?? throw new ArgumentNullException(nameof(retryHandler));
 
         var (colorHex, glyph) = ResolveBrandStyle(presetId, displayName);
@@ -194,6 +198,12 @@ public sealed partial class TranslationCardViewModel : ObservableObject
         var pureText = (ContentText ?? string.Empty).Trim();
         if (pureText.Length == 0)
         {
+            return;
+        }
+
+        if (_ttsOrchestrator is not null)
+        {
+            await _ttsOrchestrator.SpeakAsync(pureText, TargetLanguage, cancellationToken).ConfigureAwait(false);
             return;
         }
 
