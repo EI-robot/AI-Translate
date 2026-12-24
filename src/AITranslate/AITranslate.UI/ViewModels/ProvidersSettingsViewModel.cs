@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AITranslate.UI.ViewModels;
 
-public sealed partial class ProvidersSettingsViewModel : ObservableObject
+public sealed partial class ProvidersSettingsViewModel : ObservableObject, IDisposable
 {
     private readonly AppStateService _appState;
     private readonly LlmGateway _llmGateway;
@@ -17,6 +17,8 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
 
     private int _testRequestVersion;
     private int _refreshRequestVersion;
+    private CancellationTokenSource? _testCts;
+    private CancellationTokenSource? _refreshCts;
 
     public ProvidersSettingsViewModel(
         AppStateService appState,
@@ -79,6 +81,8 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
     {
         Interlocked.Increment(ref _testRequestVersion);
         Interlocked.Increment(ref _refreshRequestVersion);
+        CancelInFlightOperation(ref _testCts);
+        CancelInFlightOperation(ref _refreshCts);
 
         IsTesting = false;
         IsRefreshingModels = false;
@@ -230,14 +234,18 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
         await _appState.SaveConfigAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RefreshModelsAsync(CancellationToken cancellationToken = default)
     {
         var targetProvider = SelectedProvider;
-        if (targetProvider is null || IsRefreshingModels)
+        if (targetProvider is null)
         {
             return;
         }
+
+        CancelInFlightOperation(ref _refreshCts);
+        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _refreshCts = linkedCts;
 
         var requestVersion = Interlocked.Increment(ref _refreshRequestVersion);
         var snapshot = CloneConfig(targetProvider.Config);
@@ -255,7 +263,7 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
 
         try
         {
-            var models = await _llmGateway.ListModelsAsync(snapshot, cancellationToken).ConfigureAwait(false);
+            var models = await _llmGateway.ListModelsAsync(snapshot, linkedCts.Token).ConfigureAwait(false);
 
             _uiDispatcher.Post(() =>
             {
@@ -269,7 +277,7 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
                 _ = SaveConfigSafeAsync();
             });
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
         {
             _uiDispatcher.Post(() =>
             {
@@ -300,17 +308,28 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
                     IsRefreshingModels = false;
                 }
             });
+
+            if (ReferenceEquals(_refreshCts, linkedCts))
+            {
+                Interlocked.CompareExchange(ref _refreshCts, null, linkedCts);
+            }
+
+            linkedCts.Dispose();
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task TestConnectionAsync(CancellationToken cancellationToken = default)
     {
         var targetProvider = SelectedProvider;
-        if (targetProvider is null || IsTesting)
+        if (targetProvider is null)
         {
             return;
         }
+
+        CancelInFlightOperation(ref _testCts);
+        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _testCts = linkedCts;
 
         var requestVersion = Interlocked.Increment(ref _testRequestVersion);
         var snapshot = CloneConfig(targetProvider.Config);
@@ -330,7 +349,7 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
 
         try
         {
-            var result = await _llmGateway.TestConnectionAsync(snapshot, cancellationToken).ConfigureAwait(false);
+            var result = await _llmGateway.TestConnectionAsync(snapshot, linkedCts.Token).ConfigureAwait(false);
 
             _uiDispatcher.Post(() =>
             {
@@ -358,7 +377,7 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
                 }
             });
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
         {
             _uiDispatcher.Post(() =>
             {
@@ -379,6 +398,13 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
                     IsTesting = false;
                 }
             });
+
+            if (ReferenceEquals(_testCts, linkedCts))
+            {
+                Interlocked.CompareExchange(ref _testCts, null, linkedCts);
+            }
+
+            linkedCts.Dispose();
         }
     }
 
@@ -496,4 +522,28 @@ public sealed partial class ProvidersSettingsViewModel : ObservableObject
         SendTemperature = source.SendTemperature,
         ExtraBodyJson = source.ExtraBodyJson
     };
+
+    public void Dispose()
+    {
+        CancelInFlightOperation(ref _testCts);
+        CancelInFlightOperation(ref _refreshCts);
+    }
+
+    private static void CancelInFlightOperation(ref CancellationTokenSource? field)
+    {
+        var previous = Interlocked.Exchange(ref field, null);
+        if (previous is null)
+        {
+            return;
+        }
+
+        try
+        {
+            previous.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed by the completing operation's finally block.
+        }
+    }
 }

@@ -58,16 +58,18 @@ public sealed class HistoryItemViewModel
                         continue;
                     }
 
-                    foreach (var prop in element.EnumerateObject())
+                    foreach (var preferredName in new[] { "ContentText", "Text", "Translation", "Content" })
                     {
-                        if (prop.Name.Equals("Text", StringComparison.OrdinalIgnoreCase)
-                            || prop.Name.Equals("Translation", StringComparison.OrdinalIgnoreCase)
-                            || prop.Name.Equals("Content", StringComparison.OrdinalIgnoreCase))
+                        foreach (var prop in element.EnumerateObject())
                         {
-                            var text = prop.Value.GetString();
-                            if (!string.IsNullOrWhiteSpace(text))
+                            if (prop.Name.Equals(preferredName, StringComparison.OrdinalIgnoreCase)
+                                && prop.Value.ValueKind == JsonValueKind.String)
                             {
-                                return text.Trim();
+                                var text = prop.Value.GetString();
+                                if (!string.IsNullOrWhiteSpace(text))
+                                {
+                                    return text.Trim();
+                                }
                             }
                         }
                     }

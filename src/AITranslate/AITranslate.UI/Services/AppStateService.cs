@@ -11,6 +11,7 @@ public sealed class AppStateService
     private readonly JsonConfigStore _configStore;
     private readonly LocalizationService _localizationService;
     private readonly IUiDispatcher _uiDispatcher;
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
 
     public AppStateService(
         JsonConfigStore configStore,
@@ -125,15 +126,23 @@ public sealed class AppStateService
 
     public async Task SaveConfigAsync(CancellationToken cancellationToken = default)
     {
-        var snapshot = Config;
-        snapshot.ThemeMode = JsonConfigStore.NormalizeThemeMode(snapshot.ThemeMode);
-        await _configStore.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
-
-        _uiDispatcher.Post(() =>
+        await _saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            ApplyPreferences();
-            ConfigChanged?.Invoke(this, snapshot);
-        });
+            var snapshot = Config;
+            snapshot.ThemeMode = JsonConfigStore.NormalizeThemeMode(snapshot.ThemeMode);
+            await _configStore.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
+
+            _uiDispatcher.Post(() =>
+            {
+                ApplyPreferences();
+                ConfigChanged?.Invoke(this, snapshot);
+            });
+        }
+        finally
+        {
+            _saveLock.Release();
+        }
     }
 
     public void ApplyPreferences()

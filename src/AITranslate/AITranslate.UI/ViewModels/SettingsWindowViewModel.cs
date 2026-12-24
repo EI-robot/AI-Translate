@@ -15,7 +15,7 @@ public enum SettingsTab
     About
 }
 
-public sealed partial class SettingsWindowViewModel : ObservableObject
+public sealed partial class SettingsWindowViewModel : ObservableObject, IDisposable
 {
     public SettingsWindowViewModel(
         AppStateService appState,
@@ -62,5 +62,11 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     private void SelectTab(SettingsTab tab)
     {
         SelectedTab = tab;
+    }
+
+    public void Dispose()
+    {
+        General.Dispose();
+        Providers.Dispose();
     }
 }

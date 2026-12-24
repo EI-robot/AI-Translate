@@ -100,12 +100,17 @@ public sealed partial class App : Application
             return;
         }
 
+        var settingsViewModel = services.CreateSettingsWindowViewModel();
         var settingsWindow = new SettingsWindow
         {
-            DataContext = services.CreateSettingsWindowViewModel()
+            DataContext = settingsViewModel
         };
 
-        settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        settingsWindow.Closed += (_, _) =>
+        {
+            _settingsWindow = null;
+            settingsViewModel.Dispose();
+        };
         _settingsWindow = settingsWindow;
         settingsWindow.Show();
     }

@@ -13,13 +13,14 @@ public sealed record TtsModeOption(TtsMode Mode, string Label);
 
 public sealed record ProviderChoiceOption(string Id, string DisplayName);
 
-public sealed partial class GeneralSettingsViewModel : ObservableObject
+public sealed partial class GeneralSettingsViewModel : ObservableObject, IDisposable
 {
     private readonly AppStateService _appState;
     private readonly LocalizationService _localization;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly SemaphoreSlim _saveLock = new(1, 1);
     private bool _isInitializing;
+    private bool _disposed;
 
     public GeneralSettingsViewModel(
         AppStateService appState,
@@ -393,5 +394,17 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject
     {
         var normalized = LanguageCode.Normalize(code);
         return LanguageCode.IsAuto(normalized) ? fallback : normalized;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _appState.ConfigChanged -= OnAppConfigChanged;
+        _saveLock.Dispose();
     }
 }

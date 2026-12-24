@@ -521,8 +521,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 : LanguageCode.Normalize(record.TargetLang);
             SourceText = record.SourceText;
 
-            if (!string.IsNullOrWhiteSpace(record.SceneId)
-                && Scenes.Any(s => string.Equals(s.Id, record.SceneId, StringComparison.OrdinalIgnoreCase)))
+            var sceneChanged = !string.IsNullOrWhiteSpace(record.SceneId)
+                && !string.Equals(SelectedSceneId, record.SceneId, StringComparison.OrdinalIgnoreCase)
+                && Scenes.Any(s => string.Equals(s.Id, record.SceneId, StringComparison.OrdinalIgnoreCase));
+
+            if (sceneChanged)
             {
                 SelectedSceneId = record.SceneId;
             }

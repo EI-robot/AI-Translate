@@ -1,6 +1,8 @@
+using System.Text.Json;
 using AITranslate.Core.Config;
 using AITranslate.Core.History;
 using AITranslate.Core.Models;
+using AITranslate.Core.Platform;
 using AITranslate.LLM;
 using AITranslate.LLM.Contracts;
 using AITranslate.LLM.Registry;
@@ -249,11 +251,215 @@ public sealed class SettingsAndHistoryViewModelTests : IDisposable
     {
         var (appState, _, localization) = await CreateAppStateAsync();
         var gateway = new LlmGateway([]);
-        var vm = new SettingsWindowViewModel(appState, gateway, localization, new InlineUiDispatcher());
+        using var vm = new SettingsWindowViewModel(appState, gateway, localization, new InlineUiDispatcher());
 
         Assert.NotNull(vm.General);
         Assert.NotNull(vm.Providers);
         Assert.NotNull(vm.Scenes);
         Assert.NotNull(vm.Glossary);
+    }
+
+    [Fact]
+    public void HistoryItemViewModel_ExtractsContentTextFromSerializedProviderTranslationUpdates()
+    {
+        var updates = new[]
+        {
+            new ProviderTranslationUpdate(
+                ProviderId: "openai",
+                ProviderName: "OpenAI",
+                Model: "gpt-4o-mini",
+                SortOrder: 0,
+                Status: ProviderTranslationStatus.Completed,
+                ContentText: "灵巧手阻抗控制",
+                ReasoningText: "internal thoughts")
+        };
+
+        var record = new HistoryRecord
+        {
+            Id = 42,
+            SourceText = "Dexterous hand impedance control",
+            SourceLang = LanguageCode.English,
+            TargetLang = LanguageCode.ChineseSimplified,
+            SceneId = "translate",
+            ResultsJson = JsonSerializer.Serialize(updates)
+        };
+
+        var item = new HistoryItemViewModel(record);
+
+        Assert.Equal("灵巧手阻抗控制", item.PreviewResult);
+    }
+
+    [Fact]
+    public async Task MainWindowViewModel_RestoreFromHistory_TriggersTranslationForSameSceneRecord()
+    {
+        var (appState, _, _) = await CreateAppStateAsync();
+        var provider = appState.Config.Providers.First(p => p.Id == "openai");
+        provider.IsEnabled = true;
+
+        var adapter = new StubStreamingProtocolAdapter(LlmProtocolKind.OpenAICompatible, "已恢复译文");
+        var gateway = new LlmGateway([adapter]);
+        var pipeline = new TranslationPipeline(gateway, () => appState.Config);
+        var mainVm = new MainWindowViewModel(
+            appState,
+            pipeline,
+            new StubClipboard(),
+            new StubTts(),
+            new InlineUiDispatcher());
+
+        Assert.Equal("translate", mainVm.SelectedSceneId);
+
+        var record = new HistoryRecord
+        {
+            Id = 7,
+            SourceText = "Restore me",
+            SourceLang = LanguageCode.English,
+            TargetLang = LanguageCode.ChineseSimplified,
+            SceneId = "translate"
+        };
+
+        mainVm.RestoreFromHistory(record);
+
+        Assert.NotNull(mainVm.ActiveTranslationTask);
+        await mainVm.ActiveTranslationTask!;
+
+        Assert.Equal("Restore me", mainVm.SourceText);
+        Assert.Equal(LanguageCode.English, mainVm.SourceLanguage);
+        Assert.Equal(LanguageCode.ChineseSimplified, mainVm.TargetLanguage);
+        var card = Assert.Single(mainVm.Cards);
+        Assert.Equal("已恢复译文", card.ContentText);
+    }
+
+    [Fact]
+    public async Task SettingsWindowViewModel_Dispose_UnsubscribesGeneralFromConfigChanged()
+    {
+        var (appState, _, localization) = await CreateAppStateAsync();
+        var gateway = new LlmGateway([]);
+        var vm = new SettingsWindowViewModel(appState, gateway, localization, new InlineUiDispatcher());
+
+        var initialCount = vm.General.TtsProviderOptions.Count;
+        vm.Dispose();
+
+        // Mutate config and save after dispose: General must not receive updates or throw.
+        appState.Config.Providers.Add(BuiltInProviderRegistry.CreateCustomConfig(
+            displayName: "After Dispose Provider",
+            baseUrl: "https://example.com/v1",
+            model: "test-model"));
+        await appState.SaveConfigAsync();
+
+        Assert.Equal(initialCount, vm.General.TtsProviderOptions.Count);
+    }
+
+    [Fact]
+    public async Task ProvidersSettingsViewModel_SwitchingProviderMidFlight_UnblocksNewProviderAndCancelsSlowRequest()
+    {
+        var (appState, _, localization) = await CreateAppStateAsync();
+        var providerACancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var adapter = new PerProviderDelayAdapter(
+            slowProviderId: "deepseek",
+            onSlowCancelled: () => providerACancelled.TrySetResult(true));
+        var gateway = new LlmGateway([adapter]);
+        using var vm = new ProvidersSettingsViewModel(appState, gateway, localization, new InlineUiDispatcher());
+
+        var deepseek = vm.Providers.Single(p => p.Id == "deepseek");
+        var openai = vm.Providers.Single(p => p.Id == "openai");
+
+        vm.SelectedProvider = deepseek;
+        var slowTask = vm.TestConnectionCommand.ExecuteAsync(null);
+
+        // Switch immediately to Provider B while Provider A is in flight.
+        vm.SelectedProvider = openai;
+        Assert.True(vm.TestConnectionCommand.CanExecute(null));
+        Assert.True(vm.RefreshModelsCommand.CanExecute(null));
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+        await slowTask;
+
+        Assert.True(await providerACancelled.Task.WaitAsync(TimeSpan.FromSeconds(2)));
+        Assert.True(vm.TestSucceeded);
+        Assert.Contains("openai-fast", openai.AvailableModels);
+    }
+
+    private sealed class StubClipboard : IPlatformClipboardService
+    {
+        public Task<string?> GetTextAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task SetTextAsync(string text, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<byte[]?> GetImagePngAsync(CancellationToken cancellationToken = default) => Task.FromResult<byte[]?>(null);
+    }
+
+    private sealed class StubTts : IPlatformTtsService
+    {
+        public Task SpeakAsync(string text, string? languageCode = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class StubStreamingProtocolAdapter(LlmProtocolKind protocol, string reply) : ILlmProtocolAdapter
+    {
+        public bool CanHandle(LlmProtocolKind kind) => kind == protocol;
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamChatAsync(
+            ProviderConfig provider,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            yield return new LlmStreamChunk(ContentDelta: reply);
+        }
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamVisionAsync(
+            ProviderConfig provider,
+            byte[] imageBytes,
+            string mimeType,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(ProviderConfig provider, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<string>>(["gpt-4o-mini"]);
+    }
+
+    private sealed class PerProviderDelayAdapter(string slowProviderId, Action onSlowCancelled) : ILlmProtocolAdapter
+    {
+        public bool CanHandle(LlmProtocolKind protocol) => protocol == LlmProtocolKind.OpenAICompatible;
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamChatAsync(
+            ProviderConfig provider,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamVisionAsync(
+            ProviderConfig provider,
+            byte[] imageBytes,
+            string mimeType,
+            IReadOnlyList<ChatMessageItem> messages,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public async Task<IReadOnlyList<string>> ListModelsAsync(ProviderConfig provider, CancellationToken cancellationToken = default)
+        {
+            if (string.Equals(provider.Id, slowProviderId, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    onSlowCancelled();
+                    throw;
+                }
+            }
+
+            return ["openai-fast"];
+        }
     }
 }
