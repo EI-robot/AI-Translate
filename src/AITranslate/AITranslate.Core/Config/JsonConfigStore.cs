@@ -1,0 +1,125 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace AITranslate.Core.Config;
+
+public sealed class JsonConfigStore
+{
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly Func<AppConfig> _defaultFactory;
+
+    public string FilePath { get; }
+
+    public JsonConfigStore(string filePath, Func<AppConfig>? defaultFactory = null)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            throw new ArgumentException("Config file path must not be empty.", nameof(filePath));
+        }
+
+        FilePath = filePath;
+        _defaultFactory = defaultFactory ?? AppConfig.CreateDefault;
+    }
+
+    public async Task<AppConfig> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(FilePath))
+        {
+            return Normalize(_defaultFactory());
+        }
+
+        try
+        {
+            await using var stream = new FileStream(
+                FilePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 4096,
+                useAsync: true);
+
+            var config = await JsonSerializer.DeserializeAsync<AppConfig>(
+                stream,
+                SerializerOptions,
+                cancellationToken).ConfigureAwait(false);
+
+            return config is null ? Normalize(_defaultFactory()) : Normalize(config);
+        }
+        catch (JsonException)
+        {
+            return Normalize(_defaultFactory());
+        }
+        catch (NotSupportedException)
+        {
+            return Normalize(_defaultFactory());
+        }
+    }
+
+    public async Task SaveAsync(AppConfig config, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+
+        var directory = Path.GetDirectoryName(FilePath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var tempPath = $"{FilePath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = new FileStream(
+                tempPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 4096,
+                useAsync: true))
+            {
+                await JsonSerializer.SerializeAsync(
+                    stream,
+                    config,
+                    SerializerOptions,
+                    cancellationToken).ConfigureAwait(false);
+
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            File.Move(tempPath, FilePath, overwrite: true);
+        }
+        catch
+        {
+            TryDeleteTempFile(tempPath);
+            throw;
+        }
+    }
+
+    private static AppConfig Normalize(AppConfig config)
+    {
+        config.Providers ??= [];
+        config.Scenes ??= [];
+        config.Glossary ??= [];
+        return config;
+    }
+
+    private static void TryDeleteTempFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup failure to preserve original exception.
+        }
+    }
+}
