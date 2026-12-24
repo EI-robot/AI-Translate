@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BobWindowBg" Color="#F5F5F7" />
+      <SolidColorBrush x:Key="BobCardBg" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BobSubtleBg" Color="#EFEFF2" />
+      <SolidColorBrush x:Key="BobHoverBg" Color="#E6E6EB" />
+      <SolidColorBrush x:Key="BobBorderBrush" Color="#E2E2E7" />
+      <SolidColorBrush x:Key="BobTextPrimary" Color="#1D1D1F" />
+      <SolidColorBrush x:Key="BobTextSecondary" Color="#6E6E73" />
+      <SolidColorBrush x:Key="BobAccentBrush" Color="#007AFF" />
+      <SolidColorBrush x:Key="BobSuccessBrush" Color="#34C759" />
+      <SolidColorBrush x:Key="BobDangerBrush" Color="#FF3B30" />
+      <SolidColorBrush x:Key="BobPillActiveBg" Color="#007AFF" />
+      <SolidColorBrush x:Key="BobPillActiveFg" Color="#FFFFFF" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BobWindowBg" Color="#1C1C1E" />
+      <SolidColorBrush x:Key="BobCardBg" Color="#2C2C2E" />
+      <SolidColorBrush x:Key="BobSubtleBg" Color="#252528" />
+      <SolidColorBrush x:Key="BobHoverBg" Color="#3A3A3C" />
+      <SolidColorBrush x:Key="BobBorderBrush" Color="#3A3A3C" />
+      <SolidColorBrush x:Key="BobTextPrimary" Color="#F5F5F7" />
+      <SolidColorBrush x:Key="BobTextSecondary" Color="#98989D" />
+      <SolidColorBrush x:Key="BobAccentBrush" Color="#0A84FF" />
+      <SolidColorBrush x:Key="BobSuccessBrush" Color="#30D158" />
+      <SolidColorBrush x:Key="BobDangerBrush" Color="#FF453A" />
+      <SolidColorBrush x:Key="BobPillActiveBg" Color="#0A84FF" />
+      <SolidColorBrush x:Key="BobPillActiveFg" Color="#FFFFFF" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Corner Radius Tokens -->
+  <CornerRadius x:Key="BobRadiusWindow">14</CornerRadius>
+  <CornerRadius x:Key="BobRadiusCard">10</CornerRadius>
+  <CornerRadius x:Key="BobRadiusControl">8</CornerRadius>
+  <CornerRadius x:Key="BobRadiusBadge">6</CornerRadius>
+
+  <!-- Spacing Tokens -->
+  <x:Double x:Key="BobSpacingXs">4</x:Double>
+  <x:Double x:Key="BobSpacingSm">8</x:Double>
+  <x:Double x:Key="BobSpacingMd">12</x:Double>
+  <x:Double x:Key="BobSpacingLg">16</x:Double>
+  <x:Double x:Key="BobSpacingXl">20</x:Double>
+  <Thickness x:Key="BobPaddingCard">12,10</Thickness>
+  <Thickness x:Key="BobPaddingWindow">12</Thickness>
+
+  <!-- Typography Scale Tokens -->
+  <x:Double x:Key="BobFontSizeCaption">11</x:Double>
+  <x:Double x:Key="BobFontSizeBody">13.5</x:Double>
+  <x:Double x:Key="BobFontSizeSubtitle">14</x:Double>
+  <x:Double x:Key="BobFontSizeTitle">16</x:Double>
+  <x:Double x:Key="BobFontSizeHeading">20</x:Double>
+</ResourceDictionary>

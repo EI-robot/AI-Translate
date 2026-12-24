@@ -1,0 +1,147 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- App & Common -->
+  <x:String x:Key="App.Title">AI-Translate</x:String>
+  <x:String x:Key="Common.Save">Save</x:String>
+  <x:String x:Key="Common.Cancel">Cancel</x:String>
+  <x:String x:Key="Common.Delete">Delete</x:String>
+  <x:String x:Key="Common.Add">Add</x:String>
+  <x:String x:Key="Common.Edit">Edit</x:String>
+  <x:String x:Key="Common.Copy">Copy</x:String>
+  <x:String x:Key="Common.Copied">Copied</x:String>
+  <x:String x:Key="Common.Close">Close</x:String>
+  <x:String x:Key="Common.Confirm">Confirm</x:String>
+  <x:String x:Key="Common.Search">Search</x:String>
+  <x:String x:Key="Common.Reset">Reset</x:String>
+  <x:String x:Key="Common.Enabled">Enabled</x:String>
+  <x:String x:Key="Common.Disabled">Disabled</x:String>
+  <x:String x:Key="Common.Loading">Loading...</x:String>
+  <x:String x:Key="Common.Retry">Retry</x:String>
+  <x:String x:Key="Common.Stop">Stop</x:String>
+  <x:String x:Key="Common.Test">Test</x:String>
+
+  <!-- Onboarding -->
+  <x:String x:Key="Onboarding.Title">Welcome to AI-Translate</x:String>
+  <x:String x:Key="Onboarding.Subtitle">Configure an LLM provider to start fast, accurate AI translation.</x:String>
+  <x:String x:Key="Onboarding.SelectProvider">Choose a Provider Preset</x:String>
+  <x:String x:Key="Onboarding.ApiKeyPlaceholder">Enter API Key (leave empty for local Ollama)</x:String>
+  <x:String x:Key="Onboarding.BaseUrlPlaceholder">Endpoint URL, e.g. https://api.openai.com/v1</x:String>
+  <x:String x:Key="Onboarding.ModelPlaceholder">Model name, e.g. gpt-4o-mini</x:String>
+  <x:String x:Key="Onboarding.TestConnection">Test Connection</x:String>
+  <x:String x:Key="Onboarding.TestSuccess">Connection succeeded</x:String>
+  <x:String x:Key="Onboarding.TestFailed">Connection failed</x:String>
+  <x:String x:Key="Onboarding.GetStarted">Get Started</x:String>
+  <x:String x:Key="Onboarding.SkipForNow">Skip for Now</x:String>
+  <x:String x:Key="Onboarding.StepProvider">1. Provider</x:String>
+  <x:String x:Key="Onboarding.StepLanguages">2. Languages</x:String>
+
+  <!-- Main Window -->
+  <x:String x:Key="Main.InputPlaceholder">Type or paste text to translate (Enter to translate, Shift+Enter for newline)...</x:String>
+  <x:String x:Key="Main.TranslateButton">Translate</x:String>
+  <x:String x:Key="Main.ClearButton">Clear</x:String>
+  <x:String x:Key="Main.SwapLanguages">Swap source and target languages</x:String>
+  <x:String x:Key="Main.PinWindow">Pin window on top</x:String>
+  <x:String x:Key="Main.UnpinWindow">Unpin window</x:String>
+  <x:String x:Key="Main.OpenSettings">Settings</x:String>
+  <x:String x:Key="Main.SourceLanguage">Source</x:String>
+  <x:String x:Key="Main.TargetLanguage">Target</x:String>
+  <x:String x:Key="Main.AutoDetect">Auto Detect</x:String>
+  <x:String x:Key="Main.SceneSelector">Scene</x:String>
+  <x:String x:Key="Main.ScreenshotOcr">Screenshot OCR</x:String>
+  <x:String x:Key="Main.NoProviderHint">No active AI provider configured yet.</x:String>
+  <x:String x:Key="Main.ConfigureNow">Configure Now</x:String>
+  <x:String x:Key="Main.Translating">Translating...</x:String>
+  <x:String x:Key="Main.Ready">Ready</x:String>
+
+  <!-- Result Card -->
+  <x:String x:Key="ResultCard.Copy">Copy translation</x:String>
+  <x:String x:Key="ResultCard.Copied">Copied</x:String>
+  <x:String x:Key="ResultCard.Speak">Speak</x:String>
+  <x:String x:Key="ResultCard.Retry">Retry</x:String>
+  <x:String x:Key="ResultCard.Collapse">Collapse</x:String>
+  <x:String x:Key="ResultCard.Expand">Expand</x:String>
+  <x:String x:Key="ResultCard.ThinkingProcess">Thinking Process</x:String>
+  <x:String x:Key="ResultCard.FollowUpPlaceholder">Ask a follow-up question about this translation...</x:String>
+  <x:String x:Key="ResultCard.FollowUpSend">Send</x:String>
+  <x:String x:Key="ResultCard.ErrorPrefix">Request failed: </x:String>
+  <x:String x:Key="ResultCard.LatencyMs">Latency</x:String>
+
+  <!-- Settings Tabs -->
+  <x:String x:Key="Settings.Title">Preferences</x:String>
+  <x:String x:Key="Settings.Tab.Providers">Providers</x:String>
+  <x:String x:Key="Settings.Tab.General">General</x:String>
+  <x:String x:Key="Settings.Tab.Scenes">Scenes</x:String>
+  <x:String x:Key="Settings.Tab.Glossary">Glossary</x:String>
+  <x:String x:Key="Settings.Tab.History">History</x:String>
+  <x:String x:Key="Settings.Tab.About">About</x:String>
+
+  <!-- Provider Form -->
+  <x:String x:Key="Providers.Title">AI Model Providers</x:String>
+  <x:String x:Key="Providers.AddProvider">Add Provider</x:String>
+  <x:String x:Key="Providers.EditProvider">Edit Provider</x:String>
+  <x:String x:Key="Providers.DeleteProvider">Delete Provider</x:String>
+  <x:String x:Key="Providers.PresetLabel">Built-in Preset</x:String>
+  <x:String x:Key="Providers.NameLabel">Display Name</x:String>
+  <x:String x:Key="Providers.ProtocolLabel">Protocol</x:String>
+  <x:String x:Key="Providers.BaseUrlLabel">Base URL</x:String>
+  <x:String x:Key="Providers.ApiKeyLabel">API Key</x:String>
+  <x:String x:Key="Providers.ModelLabel">Model</x:String>
+  <x:String x:Key="Providers.TestConnection">Test Connection</x:String>
+  <x:String x:Key="Providers.TestPassed">Connection OK</x:String>
+  <x:String x:Key="Providers.TestFailed">Connection Failed</x:String>
+  <x:String x:Key="Providers.EnabledToggle">Enable this provider</x:String>
+  <x:String x:Key="Providers.EmptyHint">No providers configured yet. Click Add Provider to create one.</x:String>
+
+  <!-- General Settings -->
+  <x:String x:Key="General.Title">General Settings</x:String>
+  <x:String x:Key="General.UiLanguage">Interface Language</x:String>
+  <x:String x:Key="General.Theme">Appearance</x:String>
+  <x:String x:Key="General.Theme.System">Follow System</x:String>
+  <x:String x:Key="General.Theme.Light">Light</x:String>
+  <x:String x:Key="General.Theme.Dark">Dark</x:String>
+  <x:String x:Key="General.PrimaryLanguage">Primary Language</x:String>
+  <x:String x:Key="General.SecondaryLanguage">Secondary Language</x:String>
+  <x:String x:Key="General.TtsMode">Text-to-Speech Mode</x:String>
+  <x:String x:Key="General.TtsMode.SystemOffline">System Offline TTS</x:String>
+  <x:String x:Key="General.TtsMode.CloudLlm">Cloud AI TTS</x:String>
+  <x:String x:Key="General.TtsMode.Disabled">Disabled</x:String>
+  <x:String x:Key="General.Hotkeys">Global Hotkeys</x:String>
+  <x:String x:Key="General.Hotkey.TranslateSelection">Translate Selection</x:String>
+  <x:String x:Key="General.Hotkey.ScreenshotOcr">Screenshot OCR</x:String>
+  <x:String x:Key="General.Hotkey.ToggleWindow">Show / Hide Window</x:String>
+
+  <!-- Scenes -->
+  <x:String x:Key="Scenes.Title">Scene Prompts</x:String>
+  <x:String x:Key="Scenes.AddScene">Add Scene</x:String>
+  <x:String x:Key="Scenes.NameLabel">Scene Name</x:String>
+  <x:String x:Key="Scenes.PromptLabel">System Prompt Template</x:String>
+  <x:String x:Key="Scenes.DefaultBadge">Default</x:String>
+  <x:String x:Key="Scenes.EmptyHint">No custom scene prompts configured yet.</x:String>
+
+  <!-- Glossary -->
+  <x:String x:Key="Glossary.Title">Custom Glossary</x:String>
+  <x:String x:Key="Glossary.AddEntry">Add Entry</x:String>
+  <x:String x:Key="Glossary.SourceTerm">Source Term</x:String>
+  <x:String x:Key="Glossary.TargetTerm">Target Translation</x:String>
+  <x:String x:Key="Glossary.Note">Notes</x:String>
+  <x:String x:Key="Glossary.EmptyHint">No glossary entries yet. Entries are injected automatically during translation.</x:String>
+
+  <!-- History -->
+  <x:String x:Key="History.Title">Translation History</x:String>
+  <x:String x:Key="History.SearchPlaceholder">Search source or translated text...</x:String>
+  <x:String x:Key="History.ClearAll">Clear All</x:String>
+  <x:String x:Key="History.EmptyHint">No translation history yet.</x:String>
+  <x:String x:Key="History.RecordCount">{0} records</x:String>
+
+  <!-- About & Tribute -->
+  <x:String x:Key="About.Title">About AI-Translate</x:String>
+  <x:String x:Key="About.Tagline">Cross-platform native LLM desktop translator</x:String>
+  <x:String x:Key="About.Version">Version</x:String>
+  <x:String x:Key="About.License">License</x:String>
+  <x:String x:Key="About.LicenseText">Open-sourced under the MIT License, preserving the original project copyright notice.</x:String>
+  <x:String x:Key="About.TributeTitle">Acknowledgments &amp; Tribute</x:String>
+  <x:String x:Key="About.TributeBody">AI-Translate is built with deep gratitude and tribute to zggsong and the STranslate project. Thank you to zggsong and the STranslate community for pioneering a clean, fast desktop translation experience.</x:String>
+  <x:String x:Key="About.OriginalAuthor">Original Author: zggsong</x:String>
+  <x:String x:Key="About.OriginalProject">Original Project: STranslate</x:String>
+  <x:String x:Key="About.RepositoryUrl">https://github.com/STranslate/STranslate</x:String>
+</ResourceDictionary>

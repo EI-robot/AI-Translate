@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AITranslate.Core\AITranslate.Core.csproj" />
+    <ProjectReference Include="..\AITranslate.LLM\AITranslate.LLM.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\Strings.zh-CN.axaml" LogicalName="AITranslate.UI.Localization.Strings.zh-CN.axaml" WithCulture="false" />
+    <EmbeddedResource Include="Localization\Strings.en-US.axaml" LogicalName="AITranslate.UI.Localization.Strings.en-US.axaml" WithCulture="false" />
+    <EmbeddedResource Include="Themes\BobDesignTokens.axaml" LogicalName="AITranslate.UI.Themes.BobDesignTokens.axaml" WithCulture="false" />
+  </ItemGroup>
+</Project>

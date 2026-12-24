@@ -1,0 +1,147 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- App & Common -->
+  <x:String x:Key="App.Title">AI-Translate</x:String>
+  <x:String x:Key="Common.Save">保存</x:String>
+  <x:String x:Key="Common.Cancel">取消</x:String>
+  <x:String x:Key="Common.Delete">删除</x:String>
+  <x:String x:Key="Common.Add">添加</x:String>
+  <x:String x:Key="Common.Edit">编辑</x:String>
+  <x:String x:Key="Common.Copy">复制</x:String>
+  <x:String x:Key="Common.Copied">已复制</x:String>
+  <x:String x:Key="Common.Close">关闭</x:String>
+  <x:String x:Key="Common.Confirm">确认</x:String>
+  <x:String x:Key="Common.Search">搜索</x:String>
+  <x:String x:Key="Common.Reset">重置</x:String>
+  <x:String x:Key="Common.Enabled">已启用</x:String>
+  <x:String x:Key="Common.Disabled">已禁用</x:String>
+  <x:String x:Key="Common.Loading">加载中...</x:String>
+  <x:String x:Key="Common.Retry">重试</x:String>
+  <x:String x:Key="Common.Stop">停止</x:String>
+  <x:String x:Key="Common.Test">测试</x:String>
+
+  <!-- Onboarding -->
+  <x:String x:Key="Onboarding.Title">欢迎使用 AI-Translate</x:String>
+  <x:String x:Key="Onboarding.Subtitle">配置一个大语言模型服务，即可开始流畅的 AI 翻译体验。</x:String>
+  <x:String x:Key="Onboarding.SelectProvider">选择服务商预设</x:String>
+  <x:String x:Key="Onboarding.ApiKeyPlaceholder">请输入 API Key（本地 Ollama 可留空）</x:String>
+  <x:String x:Key="Onboarding.BaseUrlPlaceholder">接口地址，例如 https://api.openai.com/v1</x:String>
+  <x:String x:Key="Onboarding.ModelPlaceholder">模型名称，例如 gpt-4o-mini</x:String>
+  <x:String x:Key="Onboarding.TestConnection">测试连接</x:String>
+  <x:String x:Key="Onboarding.TestSuccess">连接成功</x:String>
+  <x:String x:Key="Onboarding.TestFailed">连接失败</x:String>
+  <x:String x:Key="Onboarding.GetStarted">开始使用</x:String>
+  <x:String x:Key="Onboarding.SkipForNow">稍后配置</x:String>
+  <x:String x:Key="Onboarding.StepProvider">1. 模型服务</x:String>
+  <x:String x:Key="Onboarding.StepLanguages">2. 常用语言</x:String>
+
+  <!-- Main Window -->
+  <x:String x:Key="Main.InputPlaceholder">输入或粘贴需要翻译的文本（Enter 翻译，Shift+Enter 换行）...</x:String>
+  <x:String x:Key="Main.TranslateButton">翻译</x:String>
+  <x:String x:Key="Main.ClearButton">清空</x:String>
+  <x:String x:Key="Main.SwapLanguages">交换源语言与目标语言</x:String>
+  <x:String x:Key="Main.PinWindow">置顶窗口</x:String>
+  <x:String x:Key="Main.UnpinWindow">取消置顶</x:String>
+  <x:String x:Key="Main.OpenSettings">设置</x:String>
+  <x:String x:Key="Main.SourceLanguage">源语言</x:String>
+  <x:String x:Key="Main.TargetLanguage">目标语言</x:String>
+  <x:String x:Key="Main.AutoDetect">自动检测</x:String>
+  <x:String x:Key="Main.SceneSelector">翻译场景</x:String>
+  <x:String x:Key="Main.ScreenshotOcr">截图识别</x:String>
+  <x:String x:Key="Main.NoProviderHint">尚未启用任何 AI 服务商，请先完成配置。</x:String>
+  <x:String x:Key="Main.ConfigureNow">立即配置</x:String>
+  <x:String x:Key="Main.Translating">翻译中...</x:String>
+  <x:String x:Key="Main.Ready">就绪</x:String>
+
+  <!-- Result Card -->
+  <x:String x:Key="ResultCard.Copy">复制译文</x:String>
+  <x:String x:Key="ResultCard.Copied">已复制</x:String>
+  <x:String x:Key="ResultCard.Speak">朗读</x:String>
+  <x:String x:Key="ResultCard.Retry">重新翻译</x:String>
+  <x:String x:Key="ResultCard.Collapse">收起</x:String>
+  <x:String x:Key="ResultCard.Expand">展开</x:String>
+  <x:String x:Key="ResultCard.ThinkingProcess">思考过程</x:String>
+  <x:String x:Key="ResultCard.FollowUpPlaceholder">针对此译文继续追问...</x:String>
+  <x:String x:Key="ResultCard.FollowUpSend">发送</x:String>
+  <x:String x:Key="ResultCard.ErrorPrefix">请求失败：</x:String>
+  <x:String x:Key="ResultCard.LatencyMs">耗时</x:String>
+
+  <!-- Settings Tabs -->
+  <x:String x:Key="Settings.Title">偏好设置</x:String>
+  <x:String x:Key="Settings.Tab.Providers">模型服务</x:String>
+  <x:String x:Key="Settings.Tab.General">通用设置</x:String>
+  <x:String x:Key="Settings.Tab.Scenes">场景提示词</x:String>
+  <x:String x:Key="Settings.Tab.Glossary">术语表</x:String>
+  <x:String x:Key="Settings.Tab.History">历史记录</x:String>
+  <x:String x:Key="Settings.Tab.About">关于</x:String>
+
+  <!-- Provider Form -->
+  <x:String x:Key="Providers.Title">AI 模型服务管理</x:String>
+  <x:String x:Key="Providers.AddProvider">添加服务</x:String>
+  <x:String x:Key="Providers.EditProvider">编辑服务</x:String>
+  <x:String x:Key="Providers.DeleteProvider">删除服务</x:String>
+  <x:String x:Key="Providers.PresetLabel">内置预设</x:String>
+  <x:String x:Key="Providers.NameLabel">服务名称</x:String>
+  <x:String x:Key="Providers.ProtocolLabel">协议类型</x:String>
+  <x:String x:Key="Providers.BaseUrlLabel">API 地址</x:String>
+  <x:String x:Key="Providers.ApiKeyLabel">API Key</x:String>
+  <x:String x:Key="Providers.ModelLabel">模型名称</x:String>
+  <x:String x:Key="Providers.TestConnection">连通性测试</x:String>
+  <x:String x:Key="Providers.TestPassed">测试通过</x:String>
+  <x:String x:Key="Providers.TestFailed">测试失败</x:String>
+  <x:String x:Key="Providers.EnabledToggle">启用该服务</x:String>
+  <x:String x:Key="Providers.EmptyHint">暂无已配置的服务，点击右上角添加。</x:String>
+
+  <!-- General Settings -->
+  <x:String x:Key="General.Title">通用设置</x:String>
+  <x:String x:Key="General.UiLanguage">界面语言</x:String>
+  <x:String x:Key="General.Theme">外观主题</x:String>
+  <x:String x:Key="General.Theme.System">跟随系统</x:String>
+  <x:String x:Key="General.Theme.Light">浅色</x:String>
+  <x:String x:Key="General.Theme.Dark">深色</x:String>
+  <x:String x:Key="General.PrimaryLanguage">首选语言</x:String>
+  <x:String x:Key="General.SecondaryLanguage">第二语言</x:String>
+  <x:String x:Key="General.TtsMode">语音朗读模式</x:String>
+  <x:String x:Key="General.TtsMode.SystemOffline">系统离线语音</x:String>
+  <x:String x:Key="General.TtsMode.CloudLlm">云端 AI 语音</x:String>
+  <x:String x:Key="General.TtsMode.Disabled">关闭朗读</x:String>
+  <x:String x:Key="General.Hotkeys">全局快捷键</x:String>
+  <x:String x:Key="General.Hotkey.TranslateSelection">划词翻译</x:String>
+  <x:String x:Key="General.Hotkey.ScreenshotOcr">截图翻译</x:String>
+  <x:String x:Key="General.Hotkey.ToggleWindow">显示/隐藏主窗口</x:String>
+
+  <!-- Scenes -->
+  <x:String x:Key="Scenes.Title">场景提示词</x:String>
+  <x:String x:Key="Scenes.AddScene">新增场景</x:String>
+  <x:String x:Key="Scenes.NameLabel">场景名称</x:String>
+  <x:String x:Key="Scenes.PromptLabel">系统提示词模板</x:String>
+  <x:String x:Key="Scenes.DefaultBadge">默认</x:String>
+  <x:String x:Key="Scenes.EmptyHint">暂无自定义场景提示词。</x:String>
+
+  <!-- Glossary -->
+  <x:String x:Key="Glossary.Title">自定义术语表</x:String>
+  <x:String x:Key="Glossary.AddEntry">新增术语</x:String>
+  <x:String x:Key="Glossary.SourceTerm">原文术语</x:String>
+  <x:String x:Key="Glossary.TargetTerm">目标译法</x:String>
+  <x:String x:Key="Glossary.Note">备注</x:String>
+  <x:String x:Key="Glossary.EmptyHint">暂无术语条目，添加后将在翻译时自动注入提示词。</x:String>
+
+  <!-- History -->
+  <x:String x:Key="History.Title">翻译历史</x:String>
+  <x:String x:Key="History.SearchPlaceholder">搜索历史原文或译文...</x:String>
+  <x:String x:Key="History.ClearAll">清空历史</x:String>
+  <x:String x:Key="History.EmptyHint">暂无翻译历史记录。</x:String>
+  <x:String x:Key="History.RecordCount">共 {0} 条记录</x:String>
+
+  <!-- About & Tribute -->
+  <x:String x:Key="About.Title">关于 AI-Translate</x:String>
+  <x:String x:Key="About.Tagline">跨平台原生 LLM 桌面翻译工具</x:String>
+  <x:String x:Key="About.Version">版本</x:String>
+  <x:String x:Key="About.License">开源协议</x:String>
+  <x:String x:Key="About.LicenseText">基于 MIT 协议开源，保留原项目完整版权声明。</x:String>
+  <x:String x:Key="About.TributeTitle">致谢与传承</x:String>
+  <x:String x:Key="About.TributeBody">AI-Translate 诞生于对 zggsong 创作的 STranslate 项目的深切敬意。感谢 zggsong 与 STranslate 社区在桌面翻译体验上的开创性工作。</x:String>
+  <x:String x:Key="About.OriginalAuthor">原作者：zggsong</x:String>
+  <x:String x:Key="About.OriginalProject">源项目：STranslate</x:String>
+  <x:String x:Key="About.RepositoryUrl">https://github.com/STranslate/STranslate</x:String>
+</ResourceDictionary>
