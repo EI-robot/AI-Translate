@@ -208,7 +208,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task TranslateAsync(CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(SourceText))
@@ -330,7 +330,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RetryCardAsync(TranslationCardViewModel? card, CancellationToken cancellationToken = default)
     {
         if (card is null || string.IsNullOrWhiteSpace(SourceText))
@@ -343,8 +343,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         if (_cardRetryCts.TryGetValue(card.ProviderId, out var existingCts))
         {
-            existingCts.Cancel();
-            existingCts.Dispose();
+            try
+            {
+                existingCts.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Already disposed by the earlier retry's finally block.
+            }
         }
 
         _cardRetryCts[card.ProviderId] = linkedCts;

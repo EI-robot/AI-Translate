@@ -306,6 +306,35 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Empty(vm.Cards);
     }
 
+    [Fact]
+    public async Task TranslateCommand_SupersedesInFlightTranslation_WhenSceneSwitchesMidFlight()
+    {
+        var config = CreateTestConfig(
+            CreateProvider("p1", "deepseek", "DeepSeek", LlmProtocolKind.OpenAICompatible, "deepseek-chat", sortOrder: 0));
+
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var adapter = new SupersedingProtocolAdapter(firstStarted, firstCancelled);
+
+        var (vm, _, _) = CreateViewModel(config, adapter, new InlineUiDispatcher());
+        vm.SourceText = "Impedance control";
+
+        var firstTask = vm.TranslateCommand.ExecuteAsync(null);
+        await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Switching scene while the first translation is still in flight must cancel the first and run the second.
+        vm.SelectedSceneId = "academic";
+        Assert.NotNull(vm.ActiveTranslationTask);
+
+        await firstCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(firstTask, vm.ActiveTranslationTask!);
+
+        Assert.Single(vm.Cards);
+        Assert.Equal(ProviderTranslationStatus.Completed, vm.Cards[0].Status);
+        Assert.Contains("Academic", vm.Cards[0].ContentText, StringComparison.OrdinalIgnoreCase);
+        Assert.False(vm.IsTranslating);
+    }
+
     private (MainWindowViewModel ViewModel, FakeClipboardService Clipboard, FakeTtsService Tts) CreateViewModel(
         AppConfig config,
         ILlmProtocolAdapter adapter,
@@ -474,6 +503,63 @@ public sealed class MainWindowViewModelTests : IDisposable
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return chunk;
             }
+        }
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamVisionAsync(
+            ProviderConfig provider,
+            byte[] imageBytes,
+            string mimeType,
+            IReadOnlyList<ChatMessageItem> messages,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(
+            ProviderConfig provider,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    private sealed class SupersedingProtocolAdapter : ILlmProtocolAdapter
+    {
+        private readonly TaskCompletionSource _firstStarted;
+        private readonly TaskCompletionSource _firstCancelled;
+        private int _callIndex;
+
+        public SupersedingProtocolAdapter(
+            TaskCompletionSource firstStarted,
+            TaskCompletionSource firstCancelled)
+        {
+            _firstStarted = firstStarted;
+            _firstCancelled = firstCancelled;
+        }
+
+        public bool CanHandle(LlmProtocolKind protocol) => true;
+
+        public async IAsyncEnumerable<LlmStreamChunk> StreamChatAsync(
+            ProviderConfig provider,
+            IReadOnlyList<ChatMessageItem> messages,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var call = Interlocked.Increment(ref _callIndex);
+            if (call == 1)
+            {
+                _firstStarted.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    _firstCancelled.TrySetResult();
+                    throw;
+                }
+            }
+
+            await Task.Yield();
+            yield return new LlmStreamChunk(ContentDelta: $"run-{call}:{messages[0].Content}");
         }
 
         public async IAsyncEnumerable<LlmStreamChunk> StreamVisionAsync(

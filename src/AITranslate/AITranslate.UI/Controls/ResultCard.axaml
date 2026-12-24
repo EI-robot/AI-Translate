@@ -142,16 +142,20 @@
                 BorderThickness="1"
                 CornerRadius="{DynamicResource BobRadiusBadge}"
                 Padding="10,7">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{DynamicResource ResultCard.ErrorPrefix}"
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock Grid.Column="0"
+                       Text="{DynamicResource ResultCard.ErrorPrefix}"
                        FontSize="{DynamicResource BobFontSizeCaption}"
                        FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobDangerBrush}" />
-            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="{DynamicResource BobDangerBrush}"
+                       VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1"
+                       Margin="4,0,0,0"
+                       Text="{Binding ErrorMessage}"
                        FontSize="{DynamicResource BobFontSizeCaption}"
                        Foreground="{DynamicResource BobDangerBrush}"
                        TextWrapping="Wrap" />
-          </StackPanel>
+          </Grid>
         </Border>
 
         <!-- Card Footer Actions -->
