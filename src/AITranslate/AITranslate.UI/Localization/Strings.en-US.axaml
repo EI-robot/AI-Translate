@@ -133,9 +133,13 @@
   <x:String x:Key="General.Hotkey.ScreenshotOcr">Screenshot OCR</x:String>
   <x:String x:Key="General.Hotkey.ToggleWindow">Show / Hide Window</x:String>
   <x:String x:Key="Hotkeys.M3Badge">Milestone 3</x:String>
-  <x:String x:Key="Hotkeys.M3Notice">Preview of planned desktop global shortcuts. OS-native global hotkey registration and custom recording for Windows, macOS, and Linux will land in Milestone 3.</x:String>
+  <x:String x:Key="Hotkeys.M3Notice">Configure global desktop shortcuts for showing the window, translating selected text, and screenshot OCR.</x:String>
+  <x:String x:Key="Hotkeys.Description">Configure global desktop shortcuts. Changes are applied immediately after saving.</x:String>
+  <x:String x:Key="Hotkeys.FormatHint">Format: Modifier+Key using Ctrl, Alt, Shift, Win/Cmd with A-Z, 0-9, F1-F12, Space, Tab, Enter, or Escape (e.g. Alt+Space, Ctrl+Shift+D).</x:String>
   <x:String x:Key="Hotkeys.ActionHeader">Action</x:String>
-  <x:String x:Key="Hotkeys.ShortcutHeader">Planned Shortcut</x:String>
+  <x:String x:Key="Hotkeys.ShortcutHeader">Shortcut</x:String>
+  <x:String x:Key="Hotkeys.ResetDefaults">Reset Defaults</x:String>
+  <x:String x:Key="Hotkeys.Saved">Hotkeys saved.</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">Scene Prompts</x:String>

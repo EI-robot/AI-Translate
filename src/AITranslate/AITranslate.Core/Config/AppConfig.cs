@@ -11,9 +11,23 @@ public sealed class AppConfig
     public string? PrimaryVlmProviderId { get; set; }
     public TtsMode TtsMode { get; set; } = TtsMode.SystemOffline;
     public string? TtsProviderId { get; set; }
+    public HotkeyConfig Hotkeys { get; set; } = HotkeyConfig.CreateDefault();
     public List<ProviderConfig> Providers { get; set; } = [];
     public List<ScenePrompt> Scenes { get; set; } = [];
     public List<GlossaryEntry> Glossary { get; set; } = [];
 
     public static AppConfig CreateDefault() => new();
+}
+
+public sealed class HotkeyConfig
+{
+    public const string DefaultShowHide = "Alt+Space";
+    public const string DefaultSelectionTranslate = "Alt+D";
+    public const string DefaultScreenshotTranslate = "Alt+S";
+
+    public string ShowHide { get; set; } = DefaultShowHide;
+    public string SelectionTranslate { get; set; } = DefaultSelectionTranslate;
+    public string ScreenshotTranslate { get; set; } = DefaultScreenshotTranslate;
+
+    public static HotkeyConfig CreateDefault() => new();
 }

@@ -1,3 +1,4 @@
+using AITranslate.Core.Config;
 using AITranslate.UI.ViewModels;
 using AITranslate.UI.Views;
 using Avalonia;
@@ -5,17 +6,23 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.Threading;
 
 namespace AITranslate.Desktop;
 
 public sealed partial class App : Application
 {
+    private const string HotkeyIdShowHide = "show_hide";
+    private const string HotkeyIdSelectionTranslate = "selection_translate";
+    private const string HotkeyIdScreenshotTranslate = "screenshot_translate";
+
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MainWindow? _mainWindow;
     private MainWindowViewModel? _mainViewModel;
     private SettingsWindow? _settingsWindow;
     private HistoryWindow? _historyWindow;
     private bool _isExiting;
+    private int _selectionInFlight;
 
     public DesktopServiceContainer? Services { get; private set; }
 
@@ -35,10 +42,13 @@ public sealed partial class App : Application
 
             services.InitializeAsync().GetAwaiter().GetResult();
             services.AppState.ApplyPreferences();
+            services.AppState.ConfigChanged += OnAppConfigChanged;
+            RegisterConfiguredHotkeys(services, services.AppState.Config);
 
             desktop.Exit += (_, _) =>
             {
                 _isExiting = true;
+                services.AppState.ConfigChanged -= OnAppConfigChanged;
                 services.Dispose();
             };
 
@@ -115,11 +125,73 @@ public sealed partial class App : Application
         return mainWindow;
     }
 
-    private void OnTrayIconClicked(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+    private void OnAppConfigChanged(object? sender, AppConfig config)
+    {
+        if (Services is not null)
+        {
+            RegisterConfiguredHotkeys(Services, config);
+        }
+    }
 
-    private void OnTrayShowHideClick(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+    private void RegisterConfiguredHotkeys(DesktopServiceContainer services, AppConfig config)
+    {
+        services.HotkeyService.UnregisterAll();
 
-    private void OnTrayScreenshotTranslateClick(object? sender, EventArgs e)
+        var hotkeys = JsonConfigStore.NormalizeHotkeys(config.Hotkeys);
+        services.HotkeyService.Register(
+            HotkeyIdShowHide,
+            hotkeys.ShowHide,
+            () => Dispatcher.UIThread.Post(ToggleMainWindowVisibility));
+
+        services.HotkeyService.Register(
+            HotkeyIdSelectionTranslate,
+            hotkeys.SelectionTranslate,
+            () => _ = TriggerSelectionTranslateAsync(services));
+
+        services.HotkeyService.Register(
+            HotkeyIdScreenshotTranslate,
+            hotkeys.ScreenshotTranslate,
+            () => Dispatcher.UIThread.Post(TriggerScreenshotTranslate));
+    }
+
+    private async Task TriggerSelectionTranslateAsync(DesktopServiceContainer services)
+    {
+        if (Interlocked.Exchange(ref _selectionInFlight, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var selectedText = await services.SelectionService.CaptureSelectedTextAsync().ConfigureAwait(false);
+            Dispatcher.UIThread.Post(() =>
+            {
+                var window = EnsureMainWindow();
+                if (window is null)
+                {
+                    return;
+                }
+
+                ShowAndActivateWindow(window);
+
+                if (!string.IsNullOrWhiteSpace(selectedText) && _mainViewModel is not null)
+                {
+                    _mainViewModel.SourceText = selectedText;
+                    _ = _mainViewModel.TranslateCommand.ExecuteAsync(null);
+                }
+            });
+        }
+        catch
+        {
+            // Never crash app on hotkey selection capture errors.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _selectionInFlight, 0);
+        }
+    }
+
+    private void TriggerScreenshotTranslate()
     {
         var window = EnsureMainWindow();
         if (window is null)
@@ -130,6 +202,12 @@ public sealed partial class App : Application
         ShowAndActivateWindow(window);
         _mainViewModel?.RequestScreenshotTranslateCommand.Execute(null);
     }
+
+    private void OnTrayIconClicked(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+
+    private void OnTrayShowHideClick(object? sender, EventArgs e) => ToggleMainWindowVisibility();
+
+    private void OnTrayScreenshotTranslateClick(object? sender, EventArgs e) => TriggerScreenshotTranslate();
 
     private void OnTraySettingsClick(object? sender, EventArgs e)
     {

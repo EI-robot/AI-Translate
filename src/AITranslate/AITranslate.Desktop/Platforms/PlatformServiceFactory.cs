@@ -49,4 +49,36 @@ public static class PlatformServiceFactory
     }
 
     public static IAudioPlayer CreateAudioPlayer() => new DesktopAudioPlayer();
+
+    public static IPlatformHotkeyService CreateHotkeyService()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new WindowsHotkeyService();
+        }
+
+        return new StubPlatformHotkeyService();
+    }
+
+    public static IPlatformSelectionService CreateSelectionService(IPlatformClipboardService clipboardService)
+    {
+        ArgumentNullException.ThrowIfNull(clipboardService);
+
+        if (OperatingSystem.IsWindows())
+        {
+            return new WindowsSelectionService(clipboardService);
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return new MacOsSelectionService(clipboardService);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            return new LinuxSelectionService(clipboardService);
+        }
+
+        return new StubPlatformSelectionService();
+    }
 }

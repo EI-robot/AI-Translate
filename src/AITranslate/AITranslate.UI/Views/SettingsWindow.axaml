@@ -97,9 +97,9 @@
           <settings:ScenesSettingsView DataContext="{Binding Scenes}" />
         </Grid>
 
-        <!-- Hotkeys Tab (M3 Preview) -->
+        <!-- Hotkeys Tab -->
         <Grid IsVisible="{Binding IsHotkeysTab}">
-          <settings:HotkeysSettingsView />
+          <settings:HotkeysSettingsView DataContext="{Binding Hotkeys}" />
         </Grid>
 
         <!-- Glossary Tab -->

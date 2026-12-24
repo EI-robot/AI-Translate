@@ -133,9 +133,13 @@
   <x:String x:Key="General.Hotkey.ScreenshotOcr">截图翻译</x:String>
   <x:String x:Key="General.Hotkey.ToggleWindow">显示/隐藏主窗口</x:String>
   <x:String x:Key="Hotkeys.M3Badge">Milestone 3</x:String>
-  <x:String x:Key="Hotkeys.M3Notice">以下为桌面端全局快捷键默认方案预览。Windows / macOS / Linux 原生全局热键注册与自定义录制将在 Milestone 3 中正式上线。</x:String>
+  <x:String x:Key="Hotkeys.M3Notice">配置用于显示/隐藏窗口、划词翻译和截图识别的全局桌面快捷键。</x:String>
+  <x:String x:Key="Hotkeys.Description">配置全局桌面快捷键，保存后立即生效。</x:String>
+  <x:String x:Key="Hotkeys.FormatHint">格式：修饰键+按键，支持 Ctrl、Alt、Shift、Win/Cmd 搭配 A-Z、0-9、F1-F12、Space、Tab、Enter 或 Escape（例如 Alt+Space、Ctrl+Shift+D）。</x:String>
   <x:String x:Key="Hotkeys.ActionHeader">功能动作</x:String>
-  <x:String x:Key="Hotkeys.ShortcutHeader">规划快捷键</x:String>
+  <x:String x:Key="Hotkeys.ShortcutHeader">快捷键</x:String>
+  <x:String x:Key="Hotkeys.ResetDefaults">恢复默认</x:String>
+  <x:String x:Key="Hotkeys.Saved">快捷键已保存。</x:String>
 
   <!-- Scenes -->
   <x:String x:Key="Scenes.Title">场景提示词</x:String>

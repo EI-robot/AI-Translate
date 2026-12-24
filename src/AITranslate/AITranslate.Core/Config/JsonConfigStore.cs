@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AITranslate.Core.Platform;
 
 namespace AITranslate.Core.Config;
 
@@ -105,10 +106,28 @@ public sealed class JsonConfigStore
     private static AppConfig Normalize(AppConfig config)
     {
         config.ThemeMode = NormalizeThemeMode(config.ThemeMode);
+        config.Hotkeys = NormalizeHotkeys(config.Hotkeys);
         config.Providers ??= [];
         config.Scenes ??= [];
         config.Glossary ??= [];
         return config;
+    }
+
+    public static HotkeyConfig NormalizeHotkeys(HotkeyConfig? hotkeys)
+    {
+        var source = hotkeys ?? HotkeyConfig.CreateDefault();
+        return new HotkeyConfig
+        {
+            ShowHide = HotkeyParser.TryNormalize(source.ShowHide, out var showHide)
+                ? showHide
+                : HotkeyConfig.DefaultShowHide,
+            SelectionTranslate = HotkeyParser.TryNormalize(source.SelectionTranslate, out var selection)
+                ? selection
+                : HotkeyConfig.DefaultSelectionTranslate,
+            ScreenshotTranslate = HotkeyParser.TryNormalize(source.ScreenshotTranslate, out var screenshot)
+                ? screenshot
+                : HotkeyConfig.DefaultScreenshotTranslate
+        };
     }
 
     public static string NormalizeThemeMode(string? themeMode)

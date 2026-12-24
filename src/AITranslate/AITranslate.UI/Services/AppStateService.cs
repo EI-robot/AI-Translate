@@ -121,6 +121,7 @@ public sealed class AppStateService
         }
 
         loaded.ThemeMode = JsonConfigStore.NormalizeThemeMode(loaded.ThemeMode);
+        loaded.Hotkeys = JsonConfigStore.NormalizeHotkeys(loaded.Hotkeys);
 
         if (_secureStorage is not null)
         {
@@ -178,7 +179,9 @@ public sealed class AppStateService
         // mutations to Config.Providers / Scenes / Glossary cannot race with serialization.
         var snapshot = CloneConfig(Config, scrubApiKeys: false);
         snapshot.ThemeMode = JsonConfigStore.NormalizeThemeMode(snapshot.ThemeMode);
+        snapshot.Hotkeys = JsonConfigStore.NormalizeHotkeys(snapshot.Hotkeys);
         Config.ThemeMode = snapshot.ThemeMode;
+        Config.Hotkeys = JsonConfigStore.NormalizeHotkeys(snapshot.Hotkeys);
 
         await _saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -286,6 +289,7 @@ public sealed class AppStateService
             PrimaryVlmProviderId = source.PrimaryVlmProviderId,
             TtsMode = source.TtsMode,
             TtsProviderId = source.TtsProviderId,
+            Hotkeys = JsonConfigStore.NormalizeHotkeys(source.Hotkeys),
             Providers = providers,
             Scenes = scenes,
             Glossary = glossary

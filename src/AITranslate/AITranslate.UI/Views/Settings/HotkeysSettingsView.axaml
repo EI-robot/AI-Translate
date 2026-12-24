@@ -1,21 +1,23 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AITranslate.UI.ViewModels"
              x:Class="AITranslate.UI.Views.Settings.HotkeysSettingsView"
+             x:DataType="vm:HotkeysSettingsViewModel"
              Background="Transparent">
   <UserControl.Styles>
-    <Style Selector="Border.kbd-chip">
-      <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusBadge}" />
-      <Setter Property="Padding" Value="10,4" />
-    </Style>
     <Style Selector="Border.hotkey-row">
       <Setter Property="Background" Value="{DynamicResource BobSubtleBg}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BobBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
-      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="TextBox.hotkey-input">
+      <Setter Property="Width" Value="210" />
+      <Setter Property="FontSize" Value="{DynamicResource BobFontSizeBody}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="{DynamicResource BobRadiusControl}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
 
@@ -26,40 +28,20 @@
             CornerRadius="{DynamicResource BobRadiusCard}"
             Padding="20">
       <StackPanel Spacing="16">
-        <!-- Header + M3 Badge -->
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0"
-                     Text="{DynamicResource General.Hotkeys}"
+        <!-- Header -->
+        <StackPanel Spacing="4">
+          <TextBlock Text="{DynamicResource General.Hotkeys}"
                      FontSize="{DynamicResource BobFontSizeTitle}"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource BobTextPrimary}"
-                     VerticalAlignment="Center" />
-          <Border Grid.Column="1"
-                  Background="{DynamicResource BobAccentBrush}"
-                  CornerRadius="{DynamicResource BobRadiusBadge}"
-                  Padding="10,4"
-                  VerticalAlignment="Center">
-            <TextBlock Text="{DynamicResource Hotkeys.M3Badge}"
-                       FontSize="{DynamicResource BobFontSizeCaption}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BobPillActiveFg}" />
-          </Border>
-        </Grid>
-
-        <!-- M3 Roadmap Notice -->
-        <Border Background="{DynamicResource BobSubtleBg}"
-                BorderBrush="{DynamicResource BobBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource BobRadiusControl}"
-                Padding="14,10">
-          <TextBlock Text="{DynamicResource Hotkeys.M3Notice}"
-                     FontSize="{DynamicResource BobFontSizeBody}"
+                     Foreground="{DynamicResource BobTextPrimary}" />
+          <TextBlock Text="{DynamicResource Hotkeys.Description}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
                      Foreground="{DynamicResource BobTextSecondary}"
                      TextWrapping="Wrap" />
-        </Border>
+        </StackPanel>
 
         <!-- Column Headers -->
-        <Grid ColumnDefinitions="*,Auto" Margin="6,2,6,0">
+        <Grid ColumnDefinitions="*,210" Margin="6,2,6,0">
           <TextBlock Grid.Column="0"
                      Text="{DynamicResource Hotkeys.ActionHeader}"
                      FontSize="{DynamicResource BobFontSizeCaption}"
@@ -69,61 +51,107 @@
                      Text="{DynamicResource Hotkeys.ShortcutHeader}"
                      FontSize="{DynamicResource BobFontSizeCaption}"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource BobTextSecondary}" />
+                     Foreground="{DynamicResource BobTextSecondary}"
+                     HorizontalAlignment="Center" />
         </Grid>
 
-        <!-- Planned Global Shortcuts -->
+        <!-- Editable Global Shortcuts -->
         <StackPanel Spacing="10">
           <Border Classes="hotkey-row">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="0"
-                         Text="{DynamicResource General.Hotkey.TranslateSelection}"
-                         FontSize="{DynamicResource BobFontSizeBody}"
-                         FontWeight="Medium"
-                         Foreground="{DynamicResource BobTextPrimary}"
-                         VerticalAlignment="Center" />
-              <Border Grid.Column="1" Classes="kbd-chip">
-                <TextBlock Text="Alt + D  /  ⌘ + Shift + D"
-                           FontSize="{DynamicResource BobFontSizeCaption}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BobTextPrimary}" />
-              </Border>
-            </Grid>
-          </Border>
-
-          <Border Classes="hotkey-row">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="0"
-                         Text="{DynamicResource General.Hotkey.ScreenshotOcr}"
-                         FontSize="{DynamicResource BobFontSizeBody}"
-                         FontWeight="Medium"
-                         Foreground="{DynamicResource BobTextPrimary}"
-                         VerticalAlignment="Center" />
-              <Border Grid.Column="1" Classes="kbd-chip">
-                <TextBlock Text="Alt + S  /  ⌘ + Shift + S"
-                           FontSize="{DynamicResource BobFontSizeCaption}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BobTextPrimary}" />
-              </Border>
-            </Grid>
-          </Border>
-
-          <Border Classes="hotkey-row">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,12,Auto">
               <TextBlock Grid.Column="0"
                          Text="{DynamicResource General.Hotkey.ToggleWindow}"
                          FontSize="{DynamicResource BobFontSizeBody}"
                          FontWeight="Medium"
                          Foreground="{DynamicResource BobTextPrimary}"
                          VerticalAlignment="Center" />
-              <Border Grid.Column="1" Classes="kbd-chip">
-                <TextBlock Text="Alt + A  /  ⌘ + Shift + A"
-                           FontSize="{DynamicResource BobFontSizeCaption}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BobTextPrimary}" />
-              </Border>
+              <TextBox Grid.Column="2"
+                       Classes="hotkey-input"
+                       Text="{Binding ShowHideGesture, Mode=TwoWay}"
+                       Watermark="Alt+Space" />
             </Grid>
           </Border>
+
+          <Border Classes="hotkey-row">
+            <Grid ColumnDefinitions="*,12,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{DynamicResource General.Hotkey.TranslateSelection}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <TextBox Grid.Column="2"
+                       Classes="hotkey-input"
+                       Text="{Binding SelectionTranslateGesture, Mode=TwoWay}"
+                       Watermark="Alt+D" />
+            </Grid>
+          </Border>
+
+          <Border Classes="hotkey-row">
+            <Grid ColumnDefinitions="*,12,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{DynamicResource General.Hotkey.ScreenshotOcr}"
+                         FontSize="{DynamicResource BobFontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource BobTextPrimary}"
+                         VerticalAlignment="Center" />
+              <TextBox Grid.Column="2"
+                       Classes="hotkey-input"
+                       Text="{Binding ScreenshotTranslateGesture, Mode=TwoWay}"
+                       Watermark="Alt+S" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <!-- Format Hint -->
+        <TextBlock Text="{DynamicResource Hotkeys.FormatHint}"
+                   FontSize="{DynamicResource BobFontSizeCaption}"
+                   Foreground="{DynamicResource BobTextSecondary}"
+                   TextWrapping="Wrap" />
+
+        <!-- Validation Error -->
+        <Border IsVisible="{Binding HasValidationError}"
+                Background="{DynamicResource BobSubtleBg}"
+                BorderBrush="{DynamicResource BobDangerBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource BobRadiusControl}"
+                Padding="12,8">
+          <TextBlock Text="{Binding ValidationMessage}"
+                     FontSize="{DynamicResource BobFontSizeCaption}"
+                     Foreground="{DynamicResource BobDangerBrush}"
+                     TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Saved Feedback -->
+        <TextBlock IsVisible="{Binding HasStatusMessage}"
+                   Text="{Binding StatusMessage}"
+                   FontSize="{DynamicResource BobFontSizeCaption}"
+                   Foreground="{DynamicResource BobSuccessBrush}" />
+
+        <!-- Action Buttons -->
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="10"
+                    Margin="0,4,0,0">
+          <Button Command="{Binding ResetDefaultsCommand}"
+                  Content="{DynamicResource Hotkeys.ResetDefaults}"
+                  Background="{DynamicResource BobSubtleBg}"
+                  BorderBrush="{DynamicResource BobBorderBrush}"
+                  BorderThickness="1"
+                  Foreground="{DynamicResource BobTextPrimary}"
+                  FontSize="{DynamicResource BobFontSizeBody}"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="16,8"
+                  Cursor="Hand" />
+          <Button Command="{Binding SaveCommand}"
+                  Content="{DynamicResource Common.Save}"
+                  Background="{DynamicResource BobAccentBrush}"
+                  Foreground="{DynamicResource BobPillActiveFg}"
+                  FontSize="{DynamicResource BobFontSizeBody}"
+                  FontWeight="SemiBold"
+                  CornerRadius="{DynamicResource BobRadiusControl}"
+                  Padding="20,8"
+                  Cursor="Hand" />
         </StackPanel>
       </StackPanel>
     </Border>

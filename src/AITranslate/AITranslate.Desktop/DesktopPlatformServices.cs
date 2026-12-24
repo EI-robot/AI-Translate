@@ -43,11 +43,11 @@ public sealed class DesktopServiceContainer : IDisposable
         AppState = new AppStateService(ConfigStore, Localization, UiDispatcher, secureStorage: SecureStorage);
         TranslationPipeline = new TranslationPipeline(LlmGateway, () => AppState.Config, HistoryStore);
 
-        HotkeyService = new StubPlatformHotkeyService();
-        SelectionService = new StubPlatformSelectionService();
+        ClipboardService = new AvaloniaPlatformClipboardService();
+        HotkeyService = PlatformServiceFactory.CreateHotkeyService();
+        SelectionService = PlatformServiceFactory.CreateSelectionService(ClipboardService);
         ScreenCaptureService = new StubPlatformScreenCaptureService();
         TrayService = new StubPlatformTrayService();
-        ClipboardService = new AvaloniaPlatformClipboardService();
         TtsService = PlatformServiceFactory.CreateTtsService();
         AudioPlayer = PlatformServiceFactory.CreateAudioPlayer();
         TtsOrchestrator = new TtsOrchestrator(TtsService, LlmGateway, AudioPlayer, AppState);
@@ -97,6 +97,11 @@ public sealed class DesktopServiceContainer : IDisposable
     public void Dispose()
     {
         HotkeyService.UnregisterAll();
+        if (HotkeyService is IDisposable disposableHotkey)
+        {
+            disposableHotkey.Dispose();
+        }
+
         TrayService.Hide();
         _ = TtsOrchestrator.StopAsync();
         _httpClient.Dispose();

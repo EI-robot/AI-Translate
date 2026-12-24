@@ -26,6 +26,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject, IDisposa
         General = new GeneralSettingsViewModel(appState, localization, uiDispatcher);
         Providers = new ProvidersSettingsViewModel(appState, llmGateway, localization, uiDispatcher);
         Scenes = new ScenesSettingsViewModel(appState, uiDispatcher);
+        Hotkeys = new HotkeysSettingsViewModel(appState, uiDispatcher);
         Glossary = new GlossarySettingsViewModel(appState, uiDispatcher);
     }
 
@@ -34,6 +35,8 @@ public sealed partial class SettingsWindowViewModel : ObservableObject, IDisposa
     public ProvidersSettingsViewModel Providers { get; }
 
     public ScenesSettingsViewModel Scenes { get; }
+
+    public HotkeysSettingsViewModel Hotkeys { get; }
 
     public GlossarySettingsViewModel Glossary { get; }
 
@@ -68,5 +71,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject, IDisposa
     {
         General.Dispose();
         Providers.Dispose();
+        Hotkeys.Dispose();
     }
 }
