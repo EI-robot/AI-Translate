@@ -52,6 +52,7 @@ cp -R "$PUBLISH_DIR"/. "$APP_BUNDLE/Contents/MacOS/"
 chmod +x "$APP_BUNDLE/Contents/MacOS/AITranslate.Desktop"
 
 # Generate AppIcon.icns on macOS if sips and iconutil are available
+BUNDLE_ICON_FILE="AppIcon"
 if [[ -f "$ICON_PNG" ]]; then
   if command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
     ICONSET_DIR="$STAGING_DIR/AppIcon.iconset"
@@ -62,8 +63,10 @@ if [[ -f "$ICON_PNG" ]]; then
       sips -z "$double" "$double" "$ICON_PNG" --out "$ICONSET_DIR/icon_${size}x${size}@2x.png" >/dev/null
     done
     iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+    BUNDLE_ICON_FILE="AppIcon"
   else
     cp "$ICON_PNG" "$APP_BUNDLE/Contents/Resources/app-icon.png"
+    BUNDLE_ICON_FILE="app-icon.png"
   fi
 fi
 
@@ -87,7 +90,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
+    <string>${BUNDLE_ICON_FILE}</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>NSHighResolutionCapable</key>

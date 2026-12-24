@@ -46,6 +46,14 @@ public sealed partial class App : Application
             services.AppState.ConfigChanged += OnAppConfigChanged;
             RegisterConfiguredHotkeys(services, services.AppState.Config);
 
+            desktop.ShutdownRequested += (_, e) =>
+            {
+                if (!e.Cancel)
+                {
+                    _isExiting = true;
+                }
+            };
+
             desktop.Exit += (_, _) =>
             {
                 _isExiting = true;

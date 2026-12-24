@@ -1,75 +1,87 @@
-name: Bug 报告
-description: 在提出问题前请先自行升级到最新客户端，同时也请通过搜索确认是否有人提出过相同问题。
+name: Bug Report
+description: Report a bug in AI-Translate. Please check existing issues and test on the latest release first.
 title: "[Bug]: "
 labels: ["bug"]
 body:
-  - type: input
-    id: "expectation"
+  - type: dropdown
+    id: "os"
     attributes:
-      label: "预期情况"
-      description: "描述你认为应该发生什么"
+      label: "Operating System"
+      description: "Which OS are you running AI-Translate on?"
+      options:
+        - Windows (x64)
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Linux (.deb / .AppImage)
+        - Other
     validations:
       required: true
-  - type: textarea
-    id: "describe-the-bug"
-    attributes:
-      label: "实际情况"
-      description: "描述实际发生了什么"
-    validations:
-      required: true
-  - type: textarea
-    id: "reproduction-method"
-    attributes:
-      label: "复现方法"
-      description: |
-        在BUG出现前执行了哪些操作（可用序号标注）。
-        如有必要，请在提交 issue 后通过评论区上传视频或 GIF（可直接拖拽或粘贴到评论框）。
-      placeholder: |
-        1. 打开软件
-        2. 点击按钮
-        3. ...
-        （如有视频或 GIF，可在 issue 提交后上传到评论区）
-    validations:
-      required: true
-  - type: textarea
-    id: "log"
-    attributes:
-      label: "日志信息"
-      description: "位置在软件当前目录下的logs"
-      placeholder: 在日志开始和结束位置粘贴冒号后的内容：```
-    validations:
-      required: true
-  - type: textarea
-    id: "more"
-    attributes:
-      label: "额外信息"
-      description: "可选（比如：Windows 10 企业版 LTSC 21H2）"
-    validations:
-      required: false
 
   - type: input
     id: "version"
     attributes:
-      label: "使用的版本号"
-      description: "请填写你使用的软件版本号（可在关于界面或托盘图标提示信息中查看，比如：1.5.2.408）"
+      label: "AI-Translate Version"
+      description: "Check the version in Settings -> About or your installer filename (e.g. 0.1.0)."
+      placeholder: "0.1.0"
     validations:
       required: true
 
-  - type: checkboxes
-    id: "latest-version"
+  - type: input
+    id: "llm-provider"
     attributes:
-      label: "我确认已更新至最新版本"
-      description: |
-        否则请[点击这里前往 Release 页面](https://github.com/ZGGSONG/STranslate/releases)下载最新版后再尝试
-      options:
-        - label: 是
-          required: true
+      label: "LLM Provider & Model"
+      description: "Which provider and model were enabled when the issue occurred? (e.g. OpenAI gpt-4o-mini, Gemini 2.5 Flash, DeepSeek, Ollama)"
+      placeholder: "e.g. DeepSeek / deepseek-chat"
+    validations:
+      required: false
+
+  - type: input
+    id: "expectation"
+    attributes:
+      label: "Expected Behavior"
+      description: "Describe what you expected to happen."
+    validations:
+      required: true
+
+  - type: textarea
+    id: "describe-the-bug"
+    attributes:
+      label: "Actual Behavior"
+      description: "Describe what actually happened."
+    validations:
+      required: true
+
+  - type: textarea
+    id: "reproduction-method"
+    attributes:
+      label: "Steps to Reproduce"
+      description: "List the steps required to reproduce the bug. You can paste screenshots or GIFs after submitting."
+      placeholder: |
+        1. Open AI-Translate
+        2. Trigger translation / hotkey / screenshot
+        3. Observe error
+    validations:
+      required: true
+
+  - type: textarea
+    id: "logs"
+    attributes:
+      label: "Error Message / Diagnostics"
+      description: "Paste any relevant error text or console output (never include API keys or secrets)."
+      render: text
+    validations:
+      required: false
 
   - type: checkboxes
-    id: "issues"
+    id: "checklist"
     attributes:
-      label: "我确认已查询历史issues"
-      description: "否则请查询后提出"
+      label: "Pre-submission Checklist"
+      description: |
+        Please verify against the latest release on [AI-Translate Releases](https://github.com/EI-robot/AI-Translate/releases) and search [existing issues](https://github.com/EI-robot/AI-Translate/issues).
       options:
-        - label: 是
+        - label: I have tested on the latest release (or current main branch).
+          required: true
+        - label: I have searched existing issues to avoid duplicates.
+          required: true
+        - label: I have removed all API keys and personal credentials from my report.
           required: true

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Publishes AI-Translate for Linux and packages .deb and .AppImage (with .tar.gz fallback).
-# Usage: ./package-linux.sh [version] [linux-x64] [output_dir]
+# Usage: ./package-linux.sh [version] [linux-x64|linux-arm64] [output_dir]
 
 VERSION="${1:-0.1.0}"
 RUNTIME="${2:-linux-x64}"
@@ -10,6 +10,21 @@ OUTPUT_DIR="${3:-dist/linux}"
 
 CLEAN_VERSION="${VERSION#v}"
 CLEAN_VERSION="${CLEAN_VERSION#V}"
+
+case "$RUNTIME" in
+  linux-x64)
+    DEB_ARCH="amd64"
+    APPIMAGE_ARCH="x86_64"
+    ;;
+  linux-arm64)
+    DEB_ARCH="arm64"
+    APPIMAGE_ARCH="aarch64"
+    ;;
+  *)
+    echo "Error: Unsupported Linux runtime '$RUNTIME'. Expected 'linux-x64' or 'linux-arm64'." >&2
+    exit 1
+    ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -50,13 +65,13 @@ if command -v dpkg-deb >/dev/null 2>&1; then
     "$DEB_ROOT/opt/ai-translate" \
     "$DEB_ROOT/usr/bin" \
     "$DEB_ROOT/usr/share/applications" \
-    "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
+    "$DEB_ROOT/usr/share/icons/hicolor/64x64/apps"
 
   cp -R "$PUBLISH_DIR"/. "$DEB_ROOT/opt/ai-translate/"
   ln -sf /opt/ai-translate/AITranslate.Desktop "$DEB_ROOT/usr/bin/ai-translate"
 
   if [[ -f "$ICON_PNG" ]]; then
-    cp "$ICON_PNG" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/ai-translate.png"
+    cp "$ICON_PNG" "$DEB_ROOT/usr/share/icons/hicolor/64x64/apps/ai-translate.png"
   fi
 
   cat > "$DEB_ROOT/usr/share/applications/ai-translate.desktop" <<'EOF'
@@ -76,13 +91,14 @@ Package: ai-translate
 Version: ${CLEAN_VERSION}
 Section: utils
 Priority: optional
-Architecture: amd64
+Architecture: ${DEB_ARCH}
+Depends: libfontconfig1, libx11-6, libice6, libsm6
 Maintainer: EI-robot <noreply@github.com>
 Description: AI-Translate cross-platform AI translation desktop application
  Built with .NET 10 and Avalonia UI, featuring a unified multi-provider LLM Hub.
 EOF
 
-  DEB_PATH="$RESOLVED_OUTPUT/ai-translate_${CLEAN_VERSION}_amd64.deb"
+  DEB_PATH="$RESOLVED_OUTPUT/ai-translate_${CLEAN_VERSION}_${DEB_ARCH}.deb"
   dpkg-deb --build --root-owner-group "$DEB_ROOT" "$DEB_PATH"
   echo "==> Debian package ready: $DEB_PATH"
 else
@@ -119,8 +135,8 @@ EOF
     cp "$ICON_PNG" "$APPDIR/.DirIcon"
   fi
 
-  APPIMAGE_PATH="$RESOLVED_OUTPUT/AI-Translate-${CLEAN_VERSION}-x86_64.AppImage"
-  APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 appimagetool "$APPDIR" "$APPIMAGE_PATH"
+  APPIMAGE_PATH="$RESOLVED_OUTPUT/AI-Translate-${CLEAN_VERSION}-${APPIMAGE_ARCH}.AppImage"
+  APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$APPIMAGE_ARCH" appimagetool "$APPDIR" "$APPIMAGE_PATH"
   chmod +x "$APPIMAGE_PATH"
   echo "==> AppImage ready: $APPIMAGE_PATH"
 else

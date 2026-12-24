@@ -69,7 +69,8 @@ public class ComplianceSmokeTests
             Path.Combine("src", "STranslate.Host"),
             Path.Combine("src", "STranslate.Plugin"),
             Path.Combine("src", "Plugins"),
-            Path.Combine("src", "Tests")
+            Path.Combine("src", "Tests"),
+            Path.Combine("src", ".agents")
         ];
 
         foreach (var relativePath in forbiddenLegacyDirs)
@@ -101,6 +102,54 @@ public class ComplianceSmokeTests
         var license = File.ReadAllText(Path.Combine(root, "LICENSE"));
         Assert.Contains("zggsong", license);
         Assert.Contains("AI-Translate", license);
+    }
+
+    [Fact]
+    public void CommunityAndReleaseDocs_ContainNoResidualUpstreamUrlsOrContacts()
+    {
+        var root = FindRepoRoot();
+
+        string[] forbiddenTokens =
+        [
+            "stranslate.zggsong.com",
+            "zggsong@foxmail.com",
+            "ZGGSONG/STranslate"
+        ];
+
+        var filesToScan = new List<string>
+        {
+            Path.Combine(root, "PRIVACY.md"),
+            Path.Combine(root, "CHANGELOG.md")
+        };
+
+        var githubDir = Path.Combine(root, ".github");
+        Assert.True(Directory.Exists(githubDir), ".github directory must exist.");
+        filesToScan.AddRange(Directory.EnumerateFiles(githubDir, "*", SearchOption.AllDirectories));
+
+        foreach (var filePath in filesToScan)
+        {
+            Assert.True(File.Exists(filePath), $"Expected file not found: {filePath}");
+            var content = File.ReadAllText(filePath);
+            var relativePath = Path.GetRelativePath(root, filePath);
+
+            foreach (var token in forbiddenTokens)
+            {
+                Assert.DoesNotContain(
+                    token,
+                    content,
+                    StringComparison.OrdinalIgnoreCase);
+            }
+
+            Assert.False(string.IsNullOrWhiteSpace(content), $"Scanned file must not be empty: {relativePath}");
+        }
+
+        // Confirm LICENSE and ACKNOWLEDGMENTS.md still preserve original MIT copyright and tribute.
+        var license = File.ReadAllText(Path.Combine(root, "LICENSE"));
+        Assert.Contains("Copyright © 2022 zggsong zggsong@foxmail.com", license);
+
+        var acknowledgments = File.ReadAllText(Path.Combine(root, "ACKNOWLEDGMENTS.md"));
+        Assert.Contains("zggsong", acknowledgments);
+        Assert.Contains("https://github.com/STranslate/STranslate", acknowledgments);
     }
 
     [Theory]

@@ -45,7 +45,7 @@ dotnet run --project src/AITranslate/AITranslate.Desktop/AITranslate.Desktop.csp
 
 - [x] **M1**：MIT 合规与原作者致敬骨架、零平台依赖 `AITranslate.Core` 与统一 `AITranslate.LLM` 引擎（4 套协议、11 家厂商预设、`<think>` 思考分离器、并行翻译管线、SQLite 历史）
 - [x] **M2**：macOS Bob 风格 Avalonia UI（主悬浮窗、`ResultCard`、6 标签设置窗、1 步首次引导、历史记录窗、浅/深色主题与中英双语）
-- [ ] **M3**：Windows / macOS / Linux 原生系统集成（全局热键、快捷键划词取词、系统离线 TTS、截图 VLM 翻译、系统安全密钥存储、GitHub Actions 自动打包 `.exe` / `.dmg` / `.AppImage` / `.deb`）
+- [x] **M3**：Windows / macOS / Linux 原生系统集成（全局热键、快捷键划词取词、系统离线 TTS、截图 VLM 翻译、系统安全密钥存储、GitHub Actions 自动打包 `.exe` / `.dmg` / `.AppImage` / `.deb`）
 - [ ] **M4**：Android（`.apk`）与 iOS（`.ipa`）移动端适配，复用 `Core`、`LLM` 与 `UI`
 
 ## 致谢与致敬

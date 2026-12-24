@@ -45,7 +45,7 @@ dotnet run --project src/AITranslate/AITranslate.Desktop/AITranslate.Desktop.csp
 
 - [x] **M1**: MIT compliance & tribute foundation, zero-OS-dependency `AITranslate.Core` & unified `AITranslate.LLM` Hub (4 protocols, 11 presets, reasoning splitter, parallel pipeline, SQLite history)
 - [x] **M2**: macOS Bob-style Avalonia UI (`MainWindow`, `ResultCard`, 6-tab `SettingsWindow`, 1-step Onboarding, `HistoryWindow`, Light/Dark themes, `zh-CN`/`en-US` i18n)
-- [ ] **M3**: Windows / macOS / Linux native system integration (global hotkeys, hotkey text selection, OS offline TTS, VLM screenshot translate, OS secure key storage, GitHub Actions `.exe` / `.dmg` / `.AppImage` / `.deb` installers)
+- [x] **M3**: Windows / macOS / Linux native system integration (global hotkeys, hotkey text selection, OS offline TTS, VLM screenshot translate, OS secure key storage, GitHub Actions `.exe` / `.dmg` / `.AppImage` / `.deb` installers)
 - [ ] **M4**: Android (`.apk`) & iOS (`.ipa`) mobile targets sharing `Core`, `LLM`, and `UI`
 
 ## Acknowledgments & Tribute

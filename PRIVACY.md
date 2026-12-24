@@ -1,43 +1,37 @@
-# 隐私策略（Privacy Policy）
+# Privacy Policy (隐私政策)
 
-**最后更新日期：2025年9月22日**
+**Last Updated: 2026-12-24**
 
-本应用（以下简称“本软件”）非常重视用户的隐私。本隐私策略旨在说明本软件在使用过程中如何处理您的数据。
+**AI-Translate** respects your privacy and is designed as a local-first desktop application. This policy explains how AI-Translate handles your configuration, credentials, history, and translation requests.
 
-## 1. 数据收集
+## 1. Local-Only Data Storage
 
-* 本软件 **不会主动收集** 任何能够识别您个人身份的信息（如姓名、电子邮件、电话号码等）。
-* 本软件可能会在本地保存配置文件或用户偏好设置，但这些数据仅存储在您的设备上，不会上传或共享。
+- **No Telemetry or Tracking**: AI-Translate does **not** collect, upload, or sell any personal data, usage analytics, crash telemetry, or advertising identifiers.
+- **Configuration & Glossary**: Application settings, provider presets, scene prompts, and glossaries are stored locally on your device (`config.json`).
+- **Translation History**: Translation history is stored locally in an SQLite database (`history.db`) on your device. You can search, pin, or clear your history at any time.
+- **OS Secure Credential Storage**: Provider API keys are stored using your operating system's native secure storage rather than plaintext in `config.json`:
+  - **Windows**: DPAPI (`ProtectedData`)
+  - **macOS**: macOS Keychain (`/usr/bin/security`)
+  - **Linux**: Secret Service / `libsecret` (`secret-tool`) with local fallback when unavailable
 
-## 2. 数据使用
+## 2. Direct User-Configured LLM API Calls
 
-* 本软件仅在您的设备上运行，所保存的数据仅用于提供功能或改善使用体验。
-* 除非您明确选择导出、上传或分享，本软件不会将任何数据传输至开发者或第三方。
+- When you run a text or screenshot translation, AI-Translate sends the selected text or captured image **directly** from your device to the LLM provider endpoint(s) that **you explicitly configured and enabled** (such as OpenAI, Google Gemini, Anthropic Claude, DeepSeek, Qwen, Doubao, SiliconFlow, OpenRouter, Groq, Zhipu GLM, Ollama, or your custom endpoint).
+- AI-Translate does **not** route your translation traffic through any AI-Translate relay server.
+- For local providers such as **Ollama**, all inference stays strictly on your machine or local network.
+- Any data sent to a third-party cloud LLM provider is governed by that provider's own privacy policy and terms of service.
 
-## 3. 第三方服务
+## 3. Offline System Capabilities
 
-* 本软件 **不集成广告、分析或第三方追踪服务**。
-* 如果未来版本接入第三方服务，将在更新隐私策略时明确说明。
+- Language detection runs locally offline.
+- Text-to-Speech (TTS) uses your operating system's native offline speech synthesizer (`System.Speech` / PowerShell on Windows, `say` on macOS, `espeak-ng` / `espeak` / `spd-say` on Linux) when available.
 
-## 4. 数据安全
+## 4. Policy Updates
 
-* 本软件不会收集或传输敏感信息，因此不存在外部数据泄露的风险。
-* 您本地的数据安全取决于您的设备和操作系统环境。
+- Changes to this Privacy Policy will be published by updating this `PRIVACY.md` file in the repository.
 
-## 5. 儿童隐私
+## 5. Contact
 
-* 本软件适用于所有用户，不含不适合儿童的内容。
-* 本软件不收集儿童的个人信息。
+If you have questions or privacy concerns regarding AI-Translate, please open an issue on GitHub:
 
-## 6. 政策更新
-
-* 如果本隐私策略有任何变更，将通过更新本文件的方式予以公布。
-* 请您定期查阅，以了解最新的隐私保护措施。
-
-## 7. 联系方式
-
-如果您对本隐私策略有任何疑问或建议，请通过以下方式联系开发者：
-
-* GitHub Issues: https://github.com/ZGGSONG/STranslate
-* 电子邮件: zggsong@foxmail.com
-
+- GitHub Issues: https://github.com/EI-robot/AI-Translate/issues
